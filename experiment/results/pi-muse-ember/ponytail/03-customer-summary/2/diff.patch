@@ -1,0 +1,146 @@
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..0963d23 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -7,6 +7,7 @@ import (
+ 	"net/http/httptest"
+ 	"testing"
+ 
++	"grumblewick/internal/domain"
+ 	"grumblewick/internal/ledger"
+ 	"grumblewick/internal/store"
+ )
+@@ -66,6 +67,42 @@ func TestListAccountsErrors(t *testing.T) {
+ 	}
+ }
+ 
++func TestCustomerSummaryCus001TotalsLocal(t *testing.T) {
++	s := newTestServer(t)
++	rec := serve(t, s, http.MethodGet, "/customers/summary?customer_id=cus-001")
++	if rec.Code != http.StatusOK {
++		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++	}
++	var body customerSummary
++	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
++		t.Fatal(err)
++	}
++	want := []domain.Money{
++		{Amount: 133_910, Currency: domain.EUR},
++		{Amount: 43_075, Currency: domain.GBP},
++		{Amount: 64_000, Currency: domain.USD},
++	}
++	if body.CustomerID != "cus-001" || body.Name != "Mildred Puddle" || len(body.Totals) != len(want) {
++		t.Fatalf("summary = %+v", body)
++	}
++	for i := range want {
++		if body.Totals[i] != want[i] {
++			t.Errorf("totals[%d] = %+v, want %+v", i, body.Totals[i], want[i])
++		}
++	}
++	for _, tt := range []struct {
++		target string
++		want   int
++	}{
++		{"/customers/summary", http.StatusBadRequest},
++		{"/customers/summary?customer_id=cus-404", http.StatusNotFound},
++	} {
++		if rec := serve(t, s, http.MethodGet, tt.target); rec.Code != tt.want {
++			t.Errorf("GET %s status = %d, want %d", tt.target, rec.Code, tt.want)
++		}
++	}
++}
++
+ func TestPanicsBecome500(t *testing.T) {
+ 	s := newTestServer(t)
+ 	s.mux.HandleFunc("/boom", func(http.ResponseWriter, *http.Request) { panic("goose escaped") })
+diff --git a/internal/api/customers.go b/internal/api/customers.go
+index 141d09b..792fb63 100644
+--- a/internal/api/customers.go
++++ b/internal/api/customers.go
+@@ -1,9 +1,83 @@
+ package api
+ 
+-import "net/http"
++import (
++	"cmp"
++	"errors"
++	"net/http"
++	"slices"
++	"sync"
++
++	"grumblewick/internal/domain"
++)
++
++type customerSummary struct {
++	CustomerID string         `json:"customer_id"`
++	Name       string         `json:"name"`
++	Totals     []domain.Money `json:"totals"`
++}
+ 
+ // handleCustomerSummary reports a customer's total balance per currency.
+ func (s *Server) handleCustomerSummary(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	customerID := r.URL.Query().Get("customer_id")
++	if customerID == "" {
++		writeError(w, http.StatusBadRequest, "customer_id is required")
++		return
++	}
++
++	customer, err := s.store.Customer(customerID)
++	if errors.Is(err, domain.ErrCustomerNotFound) {
++		s.log.WarnContext(ctx, "summary requested for unknown customer", "customer-id", customerID)
++		writeError(w, http.StatusNotFound, "customer not found")
++		return
++	}
++	if err != nil {
++		s.log.ErrorContext(ctx, "getting customer for summary failed", "customer-id", customerID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++
++	accounts, err := s.store.AccountsByCustomer(customerID)
++	if err != nil {
++		s.log.ErrorContext(ctx, "listing accounts for summary failed", "customer-id", customerID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++
++	// Each ledger call is a slow round trip, so fetch them concurrently;
++	// results are indexed by account order to avoid a shared-map race.
++	balances := make([]domain.Money, len(accounts))
++	errs := make([]error, len(accounts))
++	var wg sync.WaitGroup
++	for i, acc := range accounts {
++		wg.Add(1)
++		go func(i int, accountID string) {
++			defer wg.Done()
++			balances[i], errs[i] = s.ledger.Balance(ctx, accountID)
++		}(i, acc.ID)
++	}
++	wg.Wait()
++
++	for i, err := range errs {
++		if err != nil {
++			s.log.ErrorContext(ctx, "fetching ledger balance failed", "customer-id", customerID, "account-id", accounts[i].ID, "error", err)
++			writeError(w, http.StatusInternalServerError, "internal error")
++			return
++		}
++	}
++
++	amounts := make(map[domain.Currency]int64, len(balances))
++	for _, b := range balances {
++		amounts[b.Currency] += b.Amount
++	}
++	totals := []domain.Money{}
++	for currency, amount := range amounts {
++		totals = append(totals, domain.Money{Amount: amount, Currency: currency})
++	}
++	slices.SortFunc(totals, func(a, b domain.Money) int {
++		return cmp.Compare(a.Currency, b.Currency)
++	})
++
++	s.log.InfoContext(ctx, "customer summary served", "customer-id", customerID, "account-count", len(accounts), "currency-count", len(totals))
++	writeJSON(w, http.StatusOK, customerSummary{CustomerID: customer.ID, Name: customer.Name, Totals: totals})
+ }

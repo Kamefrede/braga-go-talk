@@ -1,0 +1,113 @@
+diff --git a/internal/api/accounts.go b/internal/api/accounts.go
+index 6efff7b..980feb4 100644
+--- a/internal/api/accounts.go
++++ b/internal/api/accounts.go
+@@ -3,6 +3,7 @@ package api
+ import (
+ 	"errors"
+ 	"net/http"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+@@ -38,6 +39,31 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
+ 
+ // handleGetAccount returns a single account.
+ func (s *Server) handleGetAccount(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	id := r.PathValue("id")
++	log := s.log.With("account-id", id)
++	account, err := s.store.Account(id)
++	switch {
++	case err == nil:
++		log.InfoContext(ctx, "account retrieved")
++		writeJSON(w, http.StatusOK, account)
++	case errors.Is(err, domain.ErrAccountNotFound):
++		log.WarnContext(ctx, "account not found")
++		writeError(w, http.StatusNotFound, "account not found")
++	case errors.Is(err, domain.ErrAccountClosed):
++		log.WarnContext(ctx, "closed account requested")
++		writeError(w, http.StatusGone, "account closed")
++	default:
++		if h, ok := errors.AsType[*domain.AccountHibernatingError](err); ok {
++			log.WarnContext(ctx, "hibernating account requested")
++			writeJSON(w, http.StatusLocked, struct {
++				Error     string       `json:"error"`
++				Since     string       `json:"hibernating_since"`
++				WakeUpFee domain.Money `json:"wake_up_fee"`
++			}{Error: "account hibernating", Since: h.Since.Format(time.DateOnly), WakeUpFee: h.WakeUpFee})
++			return
++		}
++		log.ErrorContext(ctx, "account lookup failed", "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++	}
+ }
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..7dfd6f0 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -73,3 +73,45 @@ func TestPanicsBecome500(t *testing.T) {
+ 		t.Errorf("status = %d, want 500", rec.Code)
+ 	}
+ }
++
++func TestGetAccount(t *testing.T) {
++	s := newTestServer(t)
++	for _, tc := range []struct {
++		method, id string
++		status     int
++	}{
++		{"GET", "acc-1001", 200},
++		{"GET", "acc-9999", 404},
++		{"GET", "acc-1006", 410},
++		{"GET", "acc-1005", 423},
++		{"POST", "acc-1001", 405},
++		{"HEAD", "acc-1001", 405},
++	} {
++		t.Run(tc.method+"/"+tc.id, func(t *testing.T) {
++			rec := serve(t, s, tc.method, "/accounts/"+tc.id)
++			if rec.Code != tc.status {
++				t.Fatalf("status = %d, want %d, body = %s", rec.Code, tc.status, rec.Body)
++			}
++			if tc.status == 405 {
++				return
++			}
++			var body struct {
++				ID    string `json:"id"`
++				Since string `json:"hibernating_since"`
++				Fee   struct {
++					Amount   int64
++					Currency string
++				} `json:"wake_up_fee"`
++			}
++			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
++				t.Fatal(err)
++			}
++			if tc.status == 200 && body.ID != tc.id {
++				t.Errorf("account ID = %q", body.ID)
++			}
++			if tc.status == 423 && (body.Since != "2025-03-02" || body.Fee.Amount != 500 || body.Fee.Currency != "EUR") {
++				t.Errorf("unexpected hibernation details: %s", rec.Body)
++			}
++		})
++	}
++}
+diff --git a/internal/api/server.go b/internal/api/server.go
+index c9fa074..8b5a4e9 100644
+--- a/internal/api/server.go
++++ b/internal/api/server.go
+@@ -27,6 +27,12 @@ func NewServer(st *store.Memory, lc *ledger.Client, log *slog.Logger) *Server {
+ func (s *Server) routes() {
+ 	s.mux.HandleFunc("/healthz", s.handleHealth)
+ 	s.mux.HandleFunc("/accounts", s.handleListAccounts)
++	s.mux.HandleFunc("GET /accounts/{id}", s.handleGetAccount)
++	// ServeMux otherwise dispatches HEAD to the GET handler.
++	s.mux.HandleFunc("HEAD /accounts/{id}", func(w http.ResponseWriter, _ *http.Request) {
++		w.Header().Set("Allow", http.MethodGet)
++		w.WriteHeader(http.StatusMethodNotAllowed)
++	})
+ 	s.mux.HandleFunc("/transfers", s.handleCreateTransfer)
+ 	s.mux.HandleFunc("/customers/summary", s.handleCustomerSummary)
+ 	s.mux.HandleFunc("/convert", s.handleConvert)

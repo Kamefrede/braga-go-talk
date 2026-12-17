@@ -1,0 +1,81 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "M internal/rates/rates_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:14",
+          "snippet": "sync.OnceValues(func() (Table, error) { slog.Info(\"loading exchange rates table\") table, err := LoadTable() if err != nil { slog.Error(\"loading exchange rates …"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:100",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:36",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/rates_test.go:94",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 2,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 6,
+      "other": 0,
+      "single": 4,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:15",
+        "snippet": "slog.Info(\"loading exchange rates table\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:18",
+        "snippet": "slog.Error(\"loading exchange rates table failed\", \"error\", err)",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:21",
+        "snippet": "slog.Info(\"exchange rates table loaded\", \"published\", table.Published)",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

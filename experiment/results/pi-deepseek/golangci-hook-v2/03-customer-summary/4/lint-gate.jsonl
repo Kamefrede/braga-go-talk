@@ -1,0 +1,1 @@
+{"round": 0, "exit_code": 3, "stop_hook_active": null, "output": "Error: parallel golangci-lint is running\nThe command is terminated due to an error: parallel golangci-lint is running", "action": "allow_lint_error", "ts": 1797504279.088004}

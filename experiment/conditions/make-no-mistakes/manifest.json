@@ -1,0 +1,5 @@
+{
+  "description": "The task prompt with \"make no mistakes\" appended. Nothing else changes.",
+  "prompt_suffix": "\n\nMake no mistakes.",
+  "mechanism": "none"
+}

@@ -1,0 +1,85 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:18",
+          "snippet": "sync.OnceValues(func() (Table, error) { start := time.Now() slog.Default().Info(\"rates: loading treasury rate table\") table, err := LoadTable() if err != nil {…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:81",
+          "snippet": "i < b.N"
+        }
+      ]
+    },
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:54",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:73",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:82",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 0,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 0,
+      "other": 0,
+      "single": 4,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:20",
+        "snippet": "slog.Default().Info(\"rates: loading treasury rate table\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:24",
+        "snippet": "slog.Default().Error(\"rates: loading treasury rate table failed\", \"duration\", time.Since(start), \"error\", err)",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:30",
+        "snippet": "slog.Default().Info(\"rates: treasury rate table loaded\", \"published\", table.Published, \"duration\", time.Since(start))",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

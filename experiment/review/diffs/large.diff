@@ -1,0 +1,618 @@
+diff --git a/payments/service.go b/payments/service.go
+--- a/payments/service.go
++++ b/payments/service.go
+@@ -80,6 +80,44 @@
+ 	return p, nil
+ }
+ 
++func (s *Service) Capture(ctx context.Context, id string, amountCents int64) error {
++	p, ref, err := s.store.Get(ctx, id)
++	if err != nil {
++		s.logger.ErrorContext(ctx, "capture lookup failed", "payment-id", id, "error", err)
++		return fmt.Errorf("load %s: %w", id, err)
++	}
++	if p.Status != StatusAuthorized {
++		s.logger.WarnContext(ctx, "capture on non-authorized payment",
++			"payment-id", id,
++			"status", p.Status,
++		)
++		return fmt.Errorf("capture %s in status %s: %w", id, p.Status, ErrDeclined)
++	}
++	if amountCents <= 0 || amountCents > p.AmountCents {
++		amountCents = p.AmountCents
++	}
++	start := s.now()
++	if err := s.gateway.Capture(ctx, ref, amountCents); err != nil {
++		s.logger.WarnContext(ctx, "gateway capture failed",
++			"paymentID", id,
++			"gateway-ref", ref,
++			"error", err,
++		)
++		return fmt.Errorf("capture %s: %w", id, err)
++	}
++	p.Status = StatusCaptured
++	if err := s.store.Save(ctx, p, ref); err != nil {
++		return fmt.Errorf("save %s: %w", id, err)
++	}
++	s.logger.InfoContext(ctx, "payment captured",
++		slog.String("payment-id", id),
++		slog.String("merchant_id", p.MerchantID),
++		slog.Int64("captured-cents", amountCents),
++		slog.Duration("elapsed", s.now().Sub(start)),
++	)
++	return nil
++}
++
+ func (s *Service) Refund(ctx context.Context, id string, amountCents int64) error {
+ 	p, ref, err := s.store.Get(ctx, id)
+ 	if err != nil {
+@@ -107,6 +145,7 @@
+ 		slog.String("payment-id", id),
+ 		slog.Int64("refunded-cents", amountCents),
+ 		slog.String("currency", p.Currency),
++		slog.String("merchant-id", p.MerchantID),
+ 	)
+ 	return nil
+ }
+diff --git a/payments/payouts.go b/payments/payouts.go
+new file mode 100644
+--- /dev/null
++++ b/payments/payouts.go
+@@ -0,0 +1,151 @@
++package payments
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"log/slog"
++	"time"
++)
++
++const keyPayoutID = "payoutID"
++
++var ErrPayoutLimit = errors.New("payout exceeds daily limit")
++
++type Payout struct {
++	ID          string
++	MerchantID  string
++	AmountCents int64
++	Currency    string
++	BankAccount string
++	ScheduledAt time.Time
++	Attempts    int
++}
++
++type PayoutRail interface {
++	Send(ctx context.Context, p Payout) (string, error)
++}
++
++type PayoutLedger interface {
++	BalanceCents(ctx context.Context, merchantID, currency string) (int64, error)
++	SentTodayCents(ctx context.Context, merchantID string) (int64, error)
++	Record(ctx context.Context, p Payout, railRef string) error
++}
++
++type Payouts struct {
++	rail        PayoutRail
++	ledger      PayoutLedger
++	logger      *slog.Logger
++	dailyLimit  int64
++	maxAttempts int
++	backoff     time.Duration
++}
++
++func NewPayouts(rail PayoutRail, ledger PayoutLedger, logger *slog.Logger) *Payouts {
++	return &Payouts{
++		rail:        rail,
++		ledger:      ledger,
++		logger:      logger.With("component", "payouts"),
++		dailyLimit:  5_000_000,
++		maxAttempts: 4,
++		backoff:     2 * time.Second,
++	}
++}
++
++func (ps *Payouts) Schedule(ctx context.Context, p Payout) error {
++	balance, err := ps.ledger.BalanceCents(ctx, p.MerchantID, p.Currency)
++	if err != nil {
++		return fmt.Errorf("balance for %s: %w", p.MerchantID, err)
++	}
++	if balance < p.AmountCents {
++		ps.logger.WarnContext(ctx, "insufficient balance for payout",
++			keyPayoutID, p.ID,
++			"merchant-id", p.MerchantID,
++			"balance-cents", balance,
++			"amount-cents", p.AmountCents,
++		)
++		return fmt.Errorf("payout %s: balance %d < %d", p.ID, balance, p.AmountCents)
++	}
++	sent, err := ps.ledger.SentTodayCents(ctx, p.MerchantID)
++	if err != nil {
++		return fmt.Errorf("sent today for %s: %w", p.MerchantID, err)
++	}
++	if sent+p.AmountCents > ps.dailyLimit {
++		ps.logger.WarnContext(ctx, "daily payout limit reached",
++			"payout-id", p.ID,
++			"merchant-id", p.MerchantID,
++			"sent-today-cents", sent,
++			"daily-limit-cents", ps.dailyLimit,
++		)
++		return ErrPayoutLimit
++	}
++	ps.logger.InfoContext(ctx, "payout scheduled",
++		"payout-id", p.ID,
++		"merchant-id", p.MerchantID,
++		"scheduled-at", p.ScheduledAt,
++		"status", "pending_review",
++	)
++	return nil
++}
++
++func (ps *Payouts) Send(ctx context.Context, p Payout) error {
++	var lastErr error
++	for p.Attempts < ps.maxAttempts {
++		p.Attempts++
++		railRef, err := ps.rail.Send(ctx, p)
++		if err == nil {
++			if err := ps.ledger.Record(ctx, p, railRef); err != nil {
++				ps.logger.ErrorContext(ctx, "payout sent but not recorded",
++					"payout-id", p.ID,
++					"rail-ref", railRef,
++					"error", err,
++				)
++				return fmt.Errorf("record payout %s: %w", p.ID, err)
++			}
++			ps.logger.InfoContext(ctx, "payout sent",
++				"payout-id", p.ID,
++				"rail-ref", railRef,
++				"attempt", p.Attempts,
++			)
++			return nil
++		}
++		lastErr = err
++		ps.logger.WarnContext(ctx, "payout attempt failed",
++			"payout-id", p.ID,
++			"retry_count", p.Attempts,
++			"error", err,
++		)
++		select {
++		case <-ctx.Done():
++			return ctx.Err()
++		case <-time.After(ps.backoff * time.Duration(p.Attempts)):
++		}
++	}
++	ps.logger.ErrorContext(ctx, "payout gave up",
++		"payout-id", p.ID,
++		"attempts", p.Attempts,
++		"last-error", lastErr,
++	)
++	return fmt.Errorf("payout %s after %d attempts: %w", p.ID, p.Attempts, lastErr)
++}
++
++func (ps *Payouts) SendBatch(ctx context.Context, batch []Payout) (sent int, failed []string) {
++	start := time.Now()
++	var total int64
++	for _, p := range batch {
++		if err := ps.Send(ctx, p); err != nil {
++			failed = append(failed, p.ID)
++			continue
++		}
++		sent++
++		total += p.AmountCents
++	}
++	ps.logger.InfoContext(ctx, "payout batch finished",
++		slog.Int("batch-size", len(batch)),
++		slog.Int("sent", sent),
++		slog.Int("failed", len(failed)),
++		slog.Int64("amountCents", total),
++		slog.Duration("elapsed", time.Since(start)),
++	)
++	return sent, failed
++}
+diff --git a/payments/webhooks.go b/payments/webhooks.go
+new file mode 100644
+--- /dev/null
++++ b/payments/webhooks.go
+@@ -0,0 +1,207 @@
++package payments
++
++import (
++	"context"
++	"crypto/hmac"
++	"crypto/sha256"
++	"encoding/hex"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"log/slog"
++	"net/http"
++	"strconv"
++	"time"
++)
++
++var (
++	ErrBadSignature = errors.New("webhook signature mismatch")
++	ErrStaleEvent   = errors.New("webhook event too old")
++)
++
++type WebhookEvent struct {
++	ID         string          `json:"id"`
++	Type       string          `json:"type"`
++	PaymentID  string          `json:"payment_id"`
++	GatewayRef string          `json:"gateway_ref"`
++	CreatedAt  int64           `json:"created_at"`
++	Data       json.RawMessage `json:"data"`
++}
++
++type EventDeduper interface {
++	Seen(ctx context.Context, eventID string) (bool, error)
++	Mark(ctx context.Context, eventID string, ttl time.Duration) error
++}
++
++type WebhookHandler struct {
++	service *Service
++	deduper EventDeduper
++	secret  []byte
++	logger  *slog.Logger
++	maxAge  time.Duration
++	maxBody int64
++}
++
++func NewWebhookHandler(service *Service, deduper EventDeduper, secret []byte, logger *slog.Logger) *WebhookHandler {
++	return &WebhookHandler{
++		service: service,
++		deduper: deduper,
++		secret:  secret,
++		logger:  logger.With("component", "webhooks"),
++		maxAge:  5 * time.Minute,
++		maxBody: 1 << 20,
++	}
++}
++
++func (h *WebhookHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
++	ctx := r.Context()
++	logger := h.logger.With("requestID", r.Header.Get("X-Request-Id"))
++	body, err := io.ReadAll(io.LimitReader(r.Body, h.maxBody))
++	if err != nil {
++		logger.WarnContext(ctx, "webhook body unreadable", "error", err)
++		http.Error(w, "bad body", http.StatusBadRequest)
++		return
++	}
++	if err := h.verify(r.Header.Get("X-Signature"), body); err != nil {
++		logger.WarnContext(ctx, "webhook rejected",
++			"remote-addr", r.RemoteAddr,
++			"body-bytes", len(body),
++			"error", err,
++		)
++		http.Error(w, "bad signature", http.StatusUnauthorized)
++		return
++	}
++	var event WebhookEvent
++	if err := json.Unmarshal(body, &event); err != nil {
++		logger.WarnContext(ctx, "webhook payload invalid",
++			slog.Any("raw_event", json.RawMessage(body)),
++			slog.String("error", err.Error()),
++		)
++		http.Error(w, "bad payload", http.StatusBadRequest)
++		return
++	}
++	if err := h.handle(ctx, logger, event); err != nil {
++		status := http.StatusInternalServerError
++		if errors.Is(err, ErrStaleEvent) {
++			status = http.StatusConflict
++		}
++		logger.ErrorContext(ctx, "webhook handling failed",
++			"event-id", event.ID,
++			"event-type", event.Type,
++			"http-status", status,
++			"error", err,
++		)
++		http.Error(w, http.StatusText(status), status)
++		return
++	}
++	w.WriteHeader(http.StatusNoContent)
++}
++
++func (h *WebhookHandler) verify(signature string, body []byte) error {
++	want, err := hex.DecodeString(signature)
++	if err != nil {
++		return fmt.Errorf("decode signature: %w", ErrBadSignature)
++	}
++	mac := hmac.New(sha256.New, h.secret)
++	mac.Write(body)
++	if !hmac.Equal(mac.Sum(nil), want) {
++		return ErrBadSignature
++	}
++	return nil
++}
++
++func (h *WebhookHandler) handle(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
++	age := time.Since(time.Unix(event.CreatedAt, 0))
++	if age > h.maxAge {
++		logger.WarnContext(ctx, "stale webhook event",
++			"event-id", event.ID,
++			"event-age", age,
++			"max-age", h.maxAge,
++		)
++		return ErrStaleEvent
++	}
++	seen, err := h.deduper.Seen(ctx, event.ID)
++	if err != nil {
++		return fmt.Errorf("dedupe %s: %w", event.ID, err)
++	}
++	if seen {
++		logger.DebugContext(ctx, "duplicate webhook ignored", "event-id", event.ID)
++		return nil
++	}
++	switch event.Type {
++	case "payment.captured":
++		err = h.onCaptured(ctx, logger, event)
++	case "payment.refunded":
++		err = h.onRefunded(ctx, logger, event)
++	case "payment.disputed":
++		err = h.onDisputed(ctx, logger, event)
++	default:
++		logger.WarnContext(ctx, "unknown webhook type",
++			"event-id", event.ID,
++			"event-type", event.Type,
++		)
++		return nil
++	}
++	if err != nil {
++		return err
++	}
++	return h.deduper.Mark(ctx, event.ID, 24*time.Hour)
++}
++
++func (h *WebhookHandler) onCaptured(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
++	p, ref, err := h.service.store.Get(ctx, event.PaymentID)
++	if err != nil {
++		return fmt.Errorf("load %s: %w", event.PaymentID, err)
++	}
++	if p.Status == StatusCaptured {
++		return nil
++	}
++	p.Status = StatusCaptured
++	if err := h.service.store.Save(ctx, p, ref); err != nil {
++		return fmt.Errorf("save %s: %w", p.ID, err)
++	}
++	logger.InfoContext(ctx, "capture confirmed by gateway",
++		"payment-id", p.ID,
++		"gateway-ref", event.GatewayRef,
++		"event-id", event.ID,
++	)
++	return nil
++}
++
++func (h *WebhookHandler) onRefunded(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
++	var data struct {
++		AmountCents string `json:"amount_cents"`
++	}
++	if err := json.Unmarshal(event.Data, &data); err != nil {
++		return fmt.Errorf("refund data %s: %w", event.ID, err)
++	}
++	amount, err := strconv.ParseInt(data.AmountCents, 10, 64)
++	if err != nil {
++		return fmt.Errorf("refund amount %q: %w", data.AmountCents, err)
++	}
++	p, ref, err := h.service.store.Get(ctx, event.PaymentID)
++	if err != nil {
++		return fmt.Errorf("load %s: %w", event.PaymentID, err)
++	}
++	p.Status = StatusRefunded
++	if err := h.service.store.Save(ctx, p, ref); err != nil {
++		return fmt.Errorf("save %s: %w", p.ID, err)
++	}
++	logger.InfoContext(ctx, "refund confirmed by gateway",
++		slog.String("payment-id", p.ID),
++		slog.Int64("refunded-cents", amount),
++		slog.String("event-id", event.ID),
++	)
++	return nil
++}
++
++func (h *WebhookHandler) onDisputed(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
++	logger.WarnContext(ctx, "payment disputed",
++		"payment-id", event.PaymentID,
++		"gateway-ref", event.GatewayRef,
++		"event-id", event.ID,
++		"action", "manual_review",
++	)
++	return nil
++}
+diff --git a/payments/reconcile.go b/payments/reconcile.go
+new file mode 100644
+--- /dev/null
++++ b/payments/reconcile.go
+@@ -0,0 +1,189 @@
++package payments
++
++import (
++	"context"
++	"fmt"
++	"log/slog"
++	"sort"
++	"time"
++)
++
++type GatewayRecord struct {
++	GatewayRef  string
++	AmountCents int64
++	Currency    string
++	Status      Status
++	SettledAt   time.Time
++}
++
++type SettlementReport interface {
++	Records(ctx context.Context, day time.Time) ([]GatewayRecord, error)
++}
++
++type PaymentLister interface {
++	ListByDay(ctx context.Context, day time.Time) (map[string]Payment, error)
++}
++
++type Mismatch struct {
++	GatewayRef string
++	Reason     string
++	OursCents  int64
++	TheirCents int64
++}
++
++type Reconciler struct {
++	report SettlementReport
++	lister PaymentLister
++	logger *slog.Logger
++	now    func() time.Time
++}
++
++func NewReconciler(report SettlementReport, lister PaymentLister, logger *slog.Logger) *Reconciler {
++	return &Reconciler{
++		report: report,
++		lister: lister,
++		logger: logger.With("component", "reconciler"),
++		now:    time.Now,
++	}
++}
++
++func (rc *Reconciler) Run(ctx context.Context, day time.Time) ([]Mismatch, error) {
++	start := rc.now()
++	rc.logger.InfoContext(ctx, "reconciliation started",
++		"settlement-day", day.Format(time.DateOnly),
++	)
++	records, err := rc.report.Records(ctx, day)
++	if err != nil {
++		rc.logger.ErrorContext(ctx, "settlement report unavailable",
++			"settlement-day", day.Format(time.DateOnly),
++			"error", err,
++		)
++		return nil, fmt.Errorf("records for %s: %w", day.Format(time.DateOnly), err)
++	}
++	ours, err := rc.lister.ListByDay(ctx, day)
++	if err != nil {
++		return nil, fmt.Errorf("payments for %s: %w", day.Format(time.DateOnly), err)
++	}
++	mismatches := rc.compare(ctx, records, ours)
++	matched := len(records) - len(mismatches)
++	rc.logger.InfoContext(ctx, "reconciliation finished",
++		slog.String("settlement-day", day.Format(time.DateOnly)),
++		slog.Group("batchStats",
++			slog.Int("gateway-records", len(records)),
++			slog.Int("our-payments", len(ours)),
++			slog.Int("matched", matched),
++			slog.Int("mismatched", len(mismatches)),
++		),
++		slog.Duration("elapsed", rc.now().Sub(start)),
++	)
++	return mismatches, nil
++}
++
++func (rc *Reconciler) compare(ctx context.Context, records []GatewayRecord, ours map[string]Payment) []Mismatch {
++	var mismatches []Mismatch
++	seen := make(map[string]bool, len(records))
++	for _, rec := range records {
++		seen[rec.GatewayRef] = true
++		p, ok := ours[rec.GatewayRef]
++		if !ok {
++			rc.logger.WarnContext(ctx, "gateway record without payment",
++				"gateway-ref", rec.GatewayRef,
++				"amount-cents", rec.AmountCents,
++			)
++			mismatches = append(mismatches, Mismatch{
++				GatewayRef: rec.GatewayRef,
++				Reason:     "missing_locally",
++				TheirCents: rec.AmountCents,
++			})
++			continue
++		}
++		if p.AmountCents != rec.AmountCents {
++			rc.logger.WarnContext(ctx, "amount mismatch",
++				"payment-id", p.ID,
++				"gateway-ref", rec.GatewayRef,
++				"our-cents", p.AmountCents,
++				"gatewayCents", rec.AmountCents,
++			)
++			mismatches = append(mismatches, Mismatch{
++				GatewayRef: rec.GatewayRef,
++				Reason:     "amount",
++				OursCents:  p.AmountCents,
++				TheirCents: rec.AmountCents,
++			})
++			continue
++		}
++		if p.Currency != rec.Currency {
++			rc.logger.WarnContext(ctx, "currency mismatch",
++				"payment-id", p.ID,
++				"our-currency", p.Currency,
++				"gateway-currency", rec.Currency,
++			)
++			mismatches = append(mismatches, Mismatch{
++				GatewayRef: rec.GatewayRef,
++				Reason:     "currency",
++				OursCents:  p.AmountCents,
++				TheirCents: rec.AmountCents,
++			})
++		}
++	}
++	for ref, p := range ours {
++		if seen[ref] {
++			continue
++		}
++		rc.logger.WarnContext(ctx, "payment missing from settlement",
++			"payment-id", p.ID,
++			"gateway-ref", ref,
++			"payment-status", p.Status,
++		)
++		mismatches = append(mismatches, Mismatch{
++			GatewayRef: ref,
++			Reason:     "missing_at_gateway",
++			OursCents:  p.AmountCents,
++		})
++	}
++	sort.Slice(mismatches, func(i, j int) bool {
++		return mismatches[i].GatewayRef < mismatches[j].GatewayRef
++	})
++	return mismatches
++}
++
++func (rc *Reconciler) Summarize(ctx context.Context, mismatches []Mismatch) map[string]int64 {
++	byReason := make(map[string]int64)
++	for _, m := range mismatches {
++		diff := m.TheirCents - m.OursCents
++		if diff < 0 {
++			diff = -diff
++		}
++		byReason[m.Reason] += diff
++	}
++	for reason, cents := range byReason {
++		rc.logger.InfoContext(ctx, "mismatch total",
++			"mismatch-reason", reason,
++			"total-diff-cents", cents,
++		)
++	}
++	return byReason
++}
++
++func (rc *Reconciler) RunRange(ctx context.Context, from, to time.Time) (map[string][]Mismatch, error) {
++	results := make(map[string][]Mismatch)
++	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
++		mismatches, err := rc.Run(ctx, day)
++		if err != nil {
++			rc.logger.ErrorContext(ctx, "reconciliation day failed",
++				"settlement-day", day.Format(time.DateOnly),
++				"error", err,
++			)
++			return results, err
++		}
++		if len(mismatches) > 0 {
++			results[day.Format(time.DateOnly)] = mismatches
++		}
++	}
++	rc.logger.InfoContext(ctx, "reconciliation range finished",
++		"from-day", from.Format(time.DateOnly),
++		"to-day", to.Format(time.DateOnly),
++		"days-with-mismatches", len(results),
++	)
++	return results, nil
++}

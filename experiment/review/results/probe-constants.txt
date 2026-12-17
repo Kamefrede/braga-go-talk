@@ -1,0 +1,21 @@
+app/app.go:12:34: keys should be written in kebab-case (sloglint)
+app/app.go:16:23: keys should be written in kebab-case (sloglint)
+2 issues:
+* sloglint: 2
+package app
+
+import (
+	"log/slog"
+
+	"example.com/probe/logkeys"
+)
+
+const keySameFile = "sameFile"
+
+func Log() {
+	slog.Info("same file constant", keySameFile, 1)
+	slog.Info("other file, same package", keyOtherFile, 1)
+	slog.Info("other package", logkeys.PaymentID, 1)
+	slog.Info("attribute with other-package constant", slog.Int(logkeys.PaymentID, 1))
+	slog.Info("literal", "literalKey", 1)
+}

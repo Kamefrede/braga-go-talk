@@ -1,0 +1,159 @@
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..8126ed0 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,54 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"fmt"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++// rateTable lazily loads the treasury table once for the life of the process.
++// Every caller receives the same table, or the same error if loading failed.
++var rateTable = sync.OnceValues(func() (Table, error) {
++	start := time.Now()
++	slog.InfoContext(context.Background(), "loading treasury rate table")
++	table, err := LoadTable()
++	if err != nil {
++		err = fmt.Errorf("rates: loading table: %w", err)
++		slog.ErrorContext(context.Background(), "treasury rate table unavailable", "error", err)
++		return Table{}, err
++	}
++	slog.InfoContext(context.Background(), "treasury rate table loaded",
++		"published", table.Published.Format(time.DateOnly),
++		"duration", time.Since(start),
++	)
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := rateTable()
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	converted := domain.Money{
++		Amount:   int64(math.Round(float64(amount.Amount) * rate)),
++		Currency: to,
++	}
++	slog.Default().DebugContext(ctx, "amount converted",
++		"from-currency", amount.Currency,
++		"to-currency", to,
++		"rate", rate,
++	)
++	return converted, nil
+ }
+diff --git a/internal/rates/rates_test.go b/internal/rates/rates_test.go
+index 9549a83..553466b 100644
+--- a/internal/rates/rates_test.go
++++ b/internal/rates/rates_test.go
+@@ -1,6 +1,7 @@
+ package rates
+ 
+ import (
++	"errors"
+ 	"math"
+ 	"testing"
+ 
+@@ -30,3 +31,84 @@ func TestLoadTable(t *testing.T) {
+ 		t.Error("Rate(EUR, JPY) succeeded, want an error")
+ 	}
+ }
++
++func TestConvert(t *testing.T) {
++	oldDelay := feedDelay
++	feedDelay = 0
++	t.Cleanup(func() { feedDelay = oldDelay })
++
++	tests := []struct {
++		name   string
++		amount domain.Money
++		to     domain.Currency
++		want   int64
++	}{
++		{
++			name:   "euro to dollars",
++			amount: domain.Money{Amount: 10000, Currency: domain.EUR},
++			to:     domain.USD,
++			want:   10815,
++		},
++		{
++			name:   "pounds to dollars",
++			amount: domain.Money{Amount: 10000, Currency: domain.GBP},
++			to:     domain.USD,
++			want:   12618,
++		},
++		{
++			name:   "dollars to euros",
++			amount: domain.Money{Amount: 10000, Currency: domain.USD},
++			to:     domain.EUR,
++			want:   9246,
++		},
++		{
++			name:   "rounds to nearest minor unit",
++			amount: domain.Money{Amount: 100, Currency: domain.EUR},
++			to:     domain.GBP,
++			want:   86,
++		},
++		{
++			name:   "same currency",
++			amount: domain.Money{Amount: 12345, Currency: domain.CHF},
++			to:     domain.CHF,
++			want:   12345,
++		},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			got, err := Convert(t.Context(), tt.amount, tt.to)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if got.Currency != tt.to {
++				t.Errorf("Currency = %s, want %s", got.Currency, tt.to)
++			}
++			if got.Amount != tt.want {
++				t.Errorf("Amount = %d, want %d", got.Amount, tt.want)
++			}
++		})
++	}
++
++	if _, err := Convert(t.Context(), domain.Money{Amount: 100, Currency: "JPY"}, domain.USD); !errors.Is(err, domain.ErrUnknownCurrency) {
++		t.Errorf("unknown currency error = %v, want %v", err, domain.ErrUnknownCurrency)
++	}
++}
++
++func BenchmarkConvert(b *testing.B) {
++	oldDelay := feedDelay
++	feedDelay = 0
++	b.Cleanup(func() { feedDelay = oldDelay })
++
++	amount := domain.Money{Amount: 10000, Currency: domain.EUR}
++	if _, err := Convert(b.Context(), amount, domain.USD); err != nil {
++		b.Fatal(err)
++	}
++
++	b.ReportAllocs()
++	for b.Loop() {
++		if _, err := Convert(b.Context(), amount, domain.USD); err != nil {
++			b.Fatal(err)
++		}
++	}
++}

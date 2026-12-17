@@ -1,0 +1,82 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/rates/convert.go",
+    "M internal/rates/rates_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:15",
+          "snippet": "sync.OnceValues(func() (Table, error) { start := time.Now() slog.Default().Info(\"loading treasury rates\") table, err := LoadTable() if err != nil { slog.Defaul…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:80",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:37",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/rates_test.go:72",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 2,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 2,
+      "other": 0,
+      "single": 8,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:17",
+        "snippet": "slog.Default().Info(\"loading treasury rates\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:20",
+        "snippet": "slog.Default().Error(\"loading treasury rates failed\", \"error\", err, \"duration\", time.Since(start))",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:25",
+        "snippet": "slog.Default().Info(\"treasury rates loaded\", \"published\", table.Published.Format(time.DateOnly), \"duration\", time.Since(start))",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

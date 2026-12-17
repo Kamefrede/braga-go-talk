@@ -1,0 +1,2 @@
+{"round": 0, "exit_code": 1, "stop_hook_active": false, "output": "main.go:42:3: use of `fmt.Println` forbidden because \"write output with the log/slog package instead\" (forbidigo)\n\t\tfmt.Println(\"largest:\", value)\n\t\t^\n1 issues:\n* forbidigo: 1", "action": "block", "ts": 1797450918.814254}
+{"round": 1, "exit_code": 0, "stop_hook_active": true, "output": "0 issues.", "action": "allow_clean", "ts": 1797450938.631121}

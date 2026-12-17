@@ -1,0 +1,90 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"time"
+	"uuid"
+
+	"grumblewick/internal/domain"
+)
+
+type transferRequest struct {
+	FromAccount string `json:"from_account"`
+	ToAccount   string `json:"to_account"`
+	Amount      int64  `json:"amount"`
+	Currency    string `json:"currency"`
+	Memo        string `json:"memo"`
+}
+
+// handleCreateTransfer moves money between two accounts and responds with
+// the recorded domain.Transfer.
+func (s *Server) handleCreateTransfer(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		w.Header().Set("Allow", http.MethodPost)
+		writeError(w, http.StatusMethodNotAllowed, "POST required")
+		return
+	}
+	var req transferRequest
+	dec := json.NewDecoder(r.Body)
+	if dec.Decode(&req) != nil || dec.Decode(new(any)) != io.EOF {
+		writeError(w, http.StatusBadRequest, "invalid JSON")
+		return
+	}
+	if req.FromAccount == "" || req.ToAccount == "" {
+		writeError(w, http.StatusBadRequest, "from_account and to_account are required")
+		return
+	}
+	currency, err := domain.ParseCurrency(req.Currency)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, domain.ErrUnknownCurrency.Error())
+		return
+	}
+	ctx := r.Context()
+	reject := func(err error) {
+		var status int
+		_, hibernating := errors.AsType[*domain.AccountHibernatingError](err)
+		switch {
+		case err == domain.ErrAccountNotFound:
+			status = http.StatusNotFound
+		case hibernating, err == domain.ErrAccountClosed, err == domain.ErrInsufficientFunds:
+			status = http.StatusConflict
+		case err == domain.ErrCurrencyMismatch, err == domain.ErrSameAccount, err == domain.ErrInvalidAmount:
+			status = http.StatusBadRequest
+		default:
+			s.log.ErrorContext(ctx, "transfer failed", "error", err)
+			writeError(w, http.StatusInternalServerError, "internal error")
+			return
+		}
+		s.log.WarnContext(ctx, "transfer rejected", "error", err)
+		writeError(w, status, err.Error())
+	}
+	from, err := s.store.Account(req.FromAccount)
+	if err != nil {
+		reject(err)
+		return
+	}
+	to, err := s.store.Account(req.ToAccount)
+	if err != nil {
+		reject(err)
+		return
+	}
+	t := domain.Transfer{
+		ID:          uuid.NewV4().String(),
+		FromAccount: from.ID, ToAccount: to.ID,
+		Amount: domain.Money{Amount: req.Amount, Currency: currency},
+		Memo:   req.Memo, CreatedAt: time.Now().UTC(),
+	}
+	if from.CustomerID != to.CustomerID {
+		t.Fee = new(domain.StandardFee(t.Amount))
+		t.SettlesOn = new(domain.NextBusinessDay(t.CreatedAt))
+	}
+	if err := s.store.ApplyTransfer(t); err != nil {
+		reject(err)
+		return
+	}
+	s.log.InfoContext(ctx, "transfer recorded", "transfer-id", t.ID)
+	writeJSON(w, http.StatusCreated, t)
+}

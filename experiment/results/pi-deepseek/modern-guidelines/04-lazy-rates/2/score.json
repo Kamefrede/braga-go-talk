@@ -1,0 +1,85 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:14",
+          "snippet": "sync.OnceValues(func() (Table, error) { start := time.Now() slog.Info(\"loading treasury rates table\") table, err := LoadTable() if err != nil { slog.Error(\"loa…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:89",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:12",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:73",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:81",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 0,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 0,
+      "other": 0,
+      "single": 4,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:16",
+        "snippet": "slog.Info(\"loading treasury rates table\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:19",
+        "snippet": "slog.Error(\"loading treasury rates table failed\", \"error\", err, \"duration\", time.Since(start))",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:22",
+        "snippet": "slog.Info(\"treasury rates table loaded\", \"published\", table.Published.Format(time.DateOnly), \"duration\", time.Since(start), )",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

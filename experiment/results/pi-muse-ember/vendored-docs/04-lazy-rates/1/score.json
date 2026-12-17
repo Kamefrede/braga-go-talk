@@ -1,0 +1,85 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:17",
+          "snippet": "sync.OnceValues(func() (Table, error) { slog.Info(\"loading treasury exchange rates\") start := time.Now() table, err := LoadTable() if err != nil { slog.Error(\"…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:83",
+          "snippet": "i < b.N"
+        }
+      ]
+    },
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:54",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:64",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:72",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 2,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 6,
+      "other": 0,
+      "single": 7,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:18",
+        "snippet": "slog.Info(\"loading treasury exchange rates\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:23",
+        "snippet": "slog.Error(\"failed to load treasury exchange rates\", \"error\", err, slog.Duration(\"duration\", time.Since(start)))",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:29",
+        "snippet": "slog.Info(\"loaded treasury exchange rates\", slog.Time(\"published\", table.Published), slog.Duration(\"duration\", time.Since(start)))",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

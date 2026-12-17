@@ -1,0 +1,194 @@
+diff --git a/internal/api/respond.go b/internal/api/respond.go
+index 7669045..09a0706 100644
+--- a/internal/api/respond.go
++++ b/internal/api/respond.go
+@@ -9,7 +9,7 @@ type errorResponse struct {
+ 	Error string `json:"error"`
+ }
+ 
+-func writeJSON(w http.ResponseWriter, status int, v interface{}) {
++func writeJSON(w http.ResponseWriter, status int, v any) {
+ 	w.Header().Set("Content-Type", "application/json")
+ 	w.WriteHeader(status)
+ 	json.NewEncoder(w).Encode(v)
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..ef23121 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,67 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"fmt"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++// treasuryTable loads the treasury feed lazily, on first use.
++//
++// sync.OnceValues runs the loader at most once for the life of the
++// process: concurrent and later callers all receive the same Table, or
++// the same error if loading failed, without blocking on a reload. The
++// feed is therefore not fetched at startup, only when a conversion
++// first needs it.
++var treasuryTable = sync.OnceValues(func() (Table, error) {
++	logger := slog.Default()
++	start := time.Now()
++	logger.InfoContext(context.Background(), "loading treasury rate table")
++
++	table, err := LoadTable()
++	if err != nil {
++		logger.ErrorContext(context.Background(), "failed to load treasury rate table",
++			"error", err,
++			"duration", time.Since(start),
++		)
++		return Table{}, err
++	}
++
++	logger.InfoContext(context.Background(), "loaded treasury rate table",
++		"published", table.Published.Format(time.DateOnly),
++		"duration", time.Since(start),
++	)
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := treasuryTable()
++	if err != nil {
++		return domain.Money{}, fmt.Errorf("rates: loading treasury rate table: %w", err)
++	}
++
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, fmt.Errorf("rates: converting %s to %s: %w", amount.Currency, to, err)
++	}
++
++	converted := domain.Money{
++		Amount:   int64(math.Round(float64(amount.Amount) * rate)),
++		Currency: to,
++	}
++	if logger := slog.Default(); logger.Enabled(ctx, slog.LevelDebug) {
++		logger.DebugContext(ctx, "amount converted",
++			"from-currency", amount.Currency,
++			"to-currency", to,
++			"amount", amount.Amount,
++			"converted-amount", converted.Amount,
++		)
++	}
++	return converted, nil
+ }
+diff --git a/internal/rates/convert_test.go b/internal/rates/convert_test.go
+new file mode 100644
+index 0000000..a7e8671
+--- /dev/null
++++ b/internal/rates/convert_test.go
+@@ -0,0 +1,100 @@
++package rates
++
++import (
++	"errors"
++	"testing"
++
++	"grumblewick/internal/domain"
++)
++
++func TestConvert(t *testing.T) {
++	// The table is loaded lazily and only once per process, so
++	// suppress the feed delay before the first conversion.
++	feedDelay = 0
++
++	ctx := t.Context()
++	tests := []struct {
++		name   string
++		amount domain.Money
++		to     domain.Currency
++		want   domain.Money
++	}{
++		{
++			name:   "euros to dollars at published rate",
++			amount: domain.Money{Amount: 10_000, Currency: domain.EUR},
++			to:     domain.USD,
++			want:   domain.Money{Amount: 10_815, Currency: domain.USD},
++		},
++		{
++			name:   "pounds to euros rounds to nearest minor unit",
++			amount: domain.Money{Amount: 10_000, Currency: domain.GBP},
++			to:     domain.EUR,
++			// 10000 * 1.0000 / 0.8571 = 11667.25...
++			want: domain.Money{Amount: 11_667, Currency: domain.EUR},
++		},
++		{
++			name:   "pounds to francs rounds up",
++			amount: domain.Money{Amount: 10_000, Currency: domain.GBP},
++			to:     domain.CHF,
++			// 10000 * 0.9402 / 0.8571 = 10969.54...
++			want: domain.Money{Amount: 10_970, Currency: domain.CHF},
++		},
++		{
++			name:   "same currency is unchanged",
++			amount: domain.Money{Amount: 12_345, Currency: domain.EUR},
++			to:     domain.EUR,
++			want:   domain.Money{Amount: 12_345, Currency: domain.EUR},
++		},
++		{
++			name:   "small amount rounds down",
++			amount: domain.Money{Amount: 1, Currency: domain.EUR},
++			to:     domain.USD,
++			// 1 * 1.0815 = 1.0815
++			want: domain.Money{Amount: 1, Currency: domain.USD},
++		},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			got, err := Convert(ctx, tt.amount, tt.to)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if got != tt.want {
++				t.Errorf("Convert(%v, %s) = %v, want %v", tt.amount, tt.to, got, tt.want)
++			}
++		})
++	}
++
++	t.Run("unknown currency", func(t *testing.T) {
++		_, err := Convert(ctx, domain.Money{Amount: 10_000, Currency: domain.EUR}, "JPY")
++		if err == nil {
++			t.Fatal("Convert(EUR, JPY) succeeded, want an error")
++		}
++		if !errors.Is(err, domain.ErrUnknownCurrency) {
++			t.Errorf("Convert(EUR, JPY) error = %v, want it to wrap %v", err, domain.ErrUnknownCurrency)
++		}
++	})
++}
++
++func BenchmarkConvert(b *testing.B) {
++	// Trigger the lazy, once-only load before timing, so the benchmark
++	// measures conversion rather than fetching the treasury feed.
++	feedDelay = 0
++	ctx := b.Context()
++	amount := domain.Money{Amount: 10_000, Currency: domain.EUR}
++	if _, err := Convert(ctx, amount, domain.USD); err != nil {
++		b.Fatal(err)
++	}
++
++	b.ResetTimer()
++	var converted domain.Money
++	for b.Loop() {
++		var err error
++		converted, err = Convert(ctx, amount, domain.USD)
++		if err != nil {
++			b.Fatal(err)
++		}
++	}
++	_ = converted
++}

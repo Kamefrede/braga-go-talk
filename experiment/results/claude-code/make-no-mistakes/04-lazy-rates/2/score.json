@@ -1,0 +1,96 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert.go:19",
+          "snippet": "sync.Once",
+          "note": "sync.Once"
+        },
+        {
+          "pos": "internal/rates/convert.go:27",
+          "snippet": "tableOnce.Do(func() { log := slog.Default() log.InfoContext(ctx, \"loading treasury rates\") start := time.Now() // sync.Once counts a panicking call as done, so…"
+        }
+      ]
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:84",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "both",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:55",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:67",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:71",
+          "snippet": "t.Context()"
+        }
+      ],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:26",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:78",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "incidental": {
+    "waitgroup-go": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:25",
+          "snippet": "wg.Go(func() { got, err := Convert(context.Background(), domain.Money{Amount: 100_00, Currency: domain.EUR}, domain.USD) if err != nil || got.Amount != 108_15 …"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 8,
+      "other": 0,
+      "single": 3,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

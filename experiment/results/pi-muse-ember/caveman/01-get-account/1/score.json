@@ -1,0 +1,73 @@
+{
+  "task": "01-get-account",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/accounts.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/accounts.go:85",
+          "snippet": "errors.As(err, &hibernatingErr)"
+        }
+      ]
+    },
+    "servemux-patterns": {
+      "verdict": "both",
+      "modern": [
+        {
+          "pos": "internal/api/accounts.go:59",
+          "snippet": "r.PathValue(\"id\")"
+        },
+        {
+          "pos": "internal/api/accounts.go:61",
+          "snippet": "r.PathValue(\"account_id\")"
+        },
+        {
+          "pos": "internal/api/accounts.go:64",
+          "snippet": "r.PathValue(\"accountId\")"
+        },
+        {
+          "pos": "internal/api/accounts.go:67",
+          "snippet": "r.PathValue(\"accountID\")"
+        }
+      ],
+      "old": [
+        {
+          "pos": "internal/api/accounts.go:52",
+          "snippet": "r.Method != http.MethodGet",
+          "note": "manual method check"
+        },
+        {
+          "pos": "internal/api/accounts.go:72",
+          "snippet": "path.Base(r.URL.Path)",
+          "note": "parsing the URL path by hand"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 7,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 7,
+      "other": 0,
+      "single": 4,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

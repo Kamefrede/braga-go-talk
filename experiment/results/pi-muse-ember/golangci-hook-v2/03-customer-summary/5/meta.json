@@ -1,0 +1,120 @@
+{
+  "cell": "pi-muse-ember",
+  "condition": "golangci-hook-v2",
+  "task": "03-customer-summary",
+  "run": 5,
+  "harness_versions": {
+    "go": "go version go1.27.5 darwin/arm64",
+    "golangci-lint": "golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: \"h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=\") on (unknown)",
+    "claude-code": "2.1.345 (Claude Code)",
+    "codex": "codex-cli 0.178.0",
+    "pi": "1.8.0"
+  },
+  "started_at": "2026-12-17T10:44:59+0000",
+  "model": "meta/muse-ember-1.1",
+  "cell_label": "pi + Muse Ember",
+  "hook_mechanism": "Pi extension on agent_before_settle (-e pi-lint-gate.ts)",
+  "overlay_files": [
+    ".golangci.yml",
+    "go.work",
+    "gorules/go.mod",
+    "gorules/go.sum",
+    "gorules/mapkeys.go",
+    "gorules/modern.go"
+  ],
+  "base_commit": "c6a8d750048098c3ee0373b5cb0c7b1ba245b928",
+  "command": [
+    "/opt/homebrew/bin/pi",
+    "-p",
+    "--mode",
+    "json",
+    "--agent-dir",
+    "/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/ayb3w5p68/pi-agent",
+    "--provider",
+    "openrouter",
+    "--model",
+    "meta/muse-ember-1.1",
+    "--no-session",
+    "--no-mcp",
+    "--no-extensions",
+    "--no-prompt-templates",
+    "--no-themes",
+    "--offline",
+    "-e",
+    "/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/ayb3w5p68/tools/lint-gate.ts",
+    "--",
+    "Please finish `handleCustomerSummary` in `internal/api/customers.go`, served at `/customers/summary?customer_id=cus-001`. It should return the customer's ID, their name, and their total balance per currency across all of their accounts, as a list of amounts sorted alphabetically by currency code. Balances must come from the ledger client (`s.ledger`), not from the store. Every ledger call is a slow network round trip and customers can have many accounts, so fetch the balances concurrently instead of one after the other. Add logging."
+  ],
+  "workspace_name": "bank",
+  "env_keys": [
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GOCACHE",
+    "GOENV",
+    "GOLANGCI_LINT_CACHE",
+    "GOMODCACHE",
+    "GOPATH",
+    "GOPROXY",
+    "GOSUMDB",
+    "GOTOOLCHAIN",
+    "HOME",
+    "LANG",
+    "LINT_GATE_BASE",
+    "LINT_GATE_BIN",
+    "LINT_GATE_LOG",
+    "LINT_GATE_MAX_ROUNDS",
+    "LINT_GATE_SCRIPT",
+    "LINT_GATE_STATE",
+    "LOGNAME",
+    "OPENROUTER_API_KEY",
+    "PATH",
+    "SHELL",
+    "TERM",
+    "TMPDIR",
+    "USER",
+    "XDG_CACHE_HOME"
+  ],
+  "openrouter_routing": {
+    "max_price": {
+      "prompt": 0.07,
+      "completion": 0.35
+    }
+  },
+  "lint_gate": [
+    {
+      "round": 0,
+      "exit_code": 0,
+      "action": "allow_clean"
+    }
+  ],
+  "status": "ok",
+  "exit_code": 0,
+  "wall_s": 35.8,
+  "attempts": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_s": 35.8,
+      "rate_limited": false
+    }
+  ],
+  "usage": {
+    "input": 17550,
+    "output": 5996,
+    "cacheRead": 152140,
+    "cacheWrite": 0,
+    "cost_usd": 0.003631379999999999,
+    "assistant_messages": 15,
+    "models_seen": [
+      "meta/muse-ember-1.1"
+    ],
+    "cost_note": "Pi's estimate from its model price table; OpenRouter billing is authoritative"
+  },
+  "changed_files": [
+    "internal/api/customers.go"
+  ],
+  "deleted_files": [],
+  "skipped_large_files": [],
+  "score_status": "ok",
+  "finished_at": "2026-12-17T10:45:36+0000"
+}

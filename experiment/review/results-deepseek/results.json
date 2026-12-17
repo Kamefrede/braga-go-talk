@@ -1,0 +1,128 @@
+{
+  "small": {
+    "changed_lines": 38,
+    "violations": 2,
+    "linter": {
+      "seconds_median": 0.599,
+      "cost_usd": 0.0,
+      "caught": 2,
+      "false_positives": 0,
+      "missed_keys": []
+    },
+    "ai": {
+      "runs": 10,
+      "failed_runs": 0,
+      "seconds": {
+        "min": 2.442,
+        "median": 3.2065,
+        "max": 3.983,
+        "stdev": 0.4904283433897352
+      },
+      "cost_usd": {
+        "min": 0.003132912,
+        "median": 0.004297392,
+        "max": 0.006614999999999999,
+        "stdev": 0.001172890783341467
+      },
+      "cost_usd_total": 0.045018527999999995,
+      "caught": {
+        "min": 2,
+        "median": 2.0,
+        "max": 2,
+        "stdev": 0.0
+      },
+      "false_positives": {
+        "min": 0,
+        "median": 0.0,
+        "max": 0,
+        "stdev": 0.0
+      },
+      "runs_with_all_caught_and_no_fp": 10,
+      "most_missed": {}
+    }
+  },
+  "medium": {
+    "changed_lines": 190,
+    "violations": 5,
+    "linter": {
+      "seconds_median": 0.361,
+      "cost_usd": 0.0,
+      "caught": 5,
+      "false_positives": 0,
+      "missed_keys": []
+    },
+    "ai": {
+      "runs": 10,
+      "failed_runs": 0,
+      "seconds": {
+        "min": 3.701,
+        "median": 4.879,
+        "max": 7.592,
+        "stdev": 1.075771927501364
+      },
+      "cost_usd": {
+        "min": 0.007415495999999999,
+        "median": 0.010536624,
+        "max": 0.017132616,
+        "stdev": 0.003114244665810315
+      },
+      "cost_usd_total": 0.11294184,
+      "caught": {
+        "min": 5,
+        "median": 5.0,
+        "max": 5,
+        "stdev": 0.0
+      },
+      "false_positives": {
+        "min": 0,
+        "median": 0.0,
+        "max": 0,
+        "stdev": 0.0
+      },
+      "runs_with_all_caught_and_no_fp": 10,
+      "most_missed": {}
+    }
+  },
+  "large": {
+    "changed_lines": 586,
+    "violations": 9,
+    "linter": {
+      "seconds_median": 0.4365,
+      "cost_usd": 0.0,
+      "caught": 9,
+      "false_positives": 0,
+      "missed_keys": []
+    },
+    "ai": {
+      "runs": 10,
+      "failed_runs": 0,
+      "seconds": {
+        "min": 4.124,
+        "median": 6.902,
+        "max": 11.247,
+        "stdev": 1.9994391338572925
+      },
+      "cost_usd": {
+        "min": 0.01280952,
+        "median": 0.019400352,
+        "max": 0.028216104000000002,
+        "stdev": 0.004867434478257901
+      },
+      "cost_usd_total": 0.200377032,
+      "caught": {
+        "min": 9,
+        "median": 9.0,
+        "max": 9,
+        "stdev": 0.0
+      },
+      "false_positives": {
+        "min": 0,
+        "median": 0.0,
+        "max": 0,
+        "stdev": 0.0
+      },
+      "runs_with_all_caught_and_no_fp": 10,
+      "most_missed": {}
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/api/respond.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:18",
+          "snippet": "sync.OnceValues(func() (Table, error) { start := time.Now() table, err := LoadTable() // The load is for the life of the process, not tied to any single // req…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:94",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:65",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:75",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:85",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 3,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 5,
+      "other": 0,
+      "single": 5,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

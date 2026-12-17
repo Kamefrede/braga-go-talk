@@ -1,0 +1,78 @@
+{
+  "reviewer": "pi+kimi-k3.1-pro",
+  "size": "large",
+  "seconds": 13.401,
+  "tokens": {
+    "input": 10926,
+    "output": 1206,
+    "cache_read": 18432,
+    "cache_write": 0,
+    "cost_usd": 0.01538082
+  },
+  "cost_usd": 0.01538082,
+  "error": null,
+  "answer_text": "payments/service.go:102: paymentID\npayments/service.go:114: merchant_id\npayments/payouts.go:62: payoutID\npayments/payouts.go:115: retry_count\npayments/payouts.go:147: amountCents\npayments/webhooks.go:59: requestID\npayments/webhooks.go:78: raw_event\npayments/reconcile.go:71: batchStats\npayments/reconcile.go:105: gatewayCents",
+  "findings": [
+    {
+      "file": "payments/service.go",
+      "line": 102,
+      "key": "paymentID"
+    },
+    {
+      "file": "payments/service.go",
+      "line": 114,
+      "key": "merchant_id"
+    },
+    {
+      "file": "payments/payouts.go",
+      "line": 62,
+      "key": "payoutID"
+    },
+    {
+      "file": "payments/payouts.go",
+      "line": 115,
+      "key": "retry_count"
+    },
+    {
+      "file": "payments/payouts.go",
+      "line": 147,
+      "key": "amountCents"
+    },
+    {
+      "file": "payments/webhooks.go",
+      "line": 59,
+      "key": "requestID"
+    },
+    {
+      "file": "payments/webhooks.go",
+      "line": 78,
+      "key": "raw_event"
+    },
+    {
+      "file": "payments/reconcile.go",
+      "line": 71,
+      "key": "batchStats"
+    },
+    {
+      "file": "payments/reconcile.go",
+      "line": 105,
+      "key": "gatewayCents"
+    }
+  ],
+  "total": 9,
+  "caught": 9,
+  "caught_keys": [
+    "paymentID",
+    "merchant_id",
+    "payoutID",
+    "retry_count",
+    "amountCents",
+    "requestID",
+    "raw_event",
+    "batchStats",
+    "gatewayCents"
+  ],
+  "missed": [],
+  "false_positives": [],
+  "duplicates": 0
+}

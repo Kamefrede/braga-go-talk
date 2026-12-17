@@ -1,0 +1,80 @@
+diff --git a/internal/api/accounts.go b/internal/api/accounts.go
+index 6efff7b..a7d1d1e 100644
+--- a/internal/api/accounts.go
++++ b/internal/api/accounts.go
+@@ -3,6 +3,8 @@ package api
+ import (
+ 	"errors"
+ 	"net/http"
++	"strings"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+@@ -36,8 +38,52 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
+ 	writeJSON(w, http.StatusOK, accountList{CustomerID: customerID, Accounts: accounts})
+ }
+ 
++type hibernatingAccount struct {
++	Error            string       `json:"error"`
++	AccountID        string       `json:"account_id"`
++	HibernatingSince time.Time    `json:"hibernating_since"`
++	Since            time.Time    `json:"since"`
++	WakeUpFee        domain.Money `json:"wake_up_fee"`
++}
++
+ // handleGetAccount returns a single account.
+ func (s *Server) handleGetAccount(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	if r.Method != http.MethodGet {
++		s.log.WarnContext(ctx, "account request with unsupported method", "method", r.Method)
++		w.Header().Set("Allow", http.MethodGet)
++		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
++		return
++	}
++
++	id := r.PathValue("id")
++	if id == "" {
++		id = strings.Trim(strings.TrimPrefix(r.URL.Path, "/accounts/"), "/")
++	}
++
++	account, err := s.store.Account(id)
++	var hibErr *domain.AccountHibernatingError
++	switch {
++	case errors.As(err, &hibErr):
++		s.log.WarnContext(ctx, "account is hibernating", "account-id", id, "hibernating-since", hibErr.Since, "wake-up-fee", hibErr.WakeUpFee)
++		writeJSON(w, http.StatusLocked, hibernatingAccount{
++			Error:            "account hibernating",
++			AccountID:        hibErr.AccountID,
++			HibernatingSince: hibErr.Since,
++			Since:            hibErr.Since,
++			WakeUpFee:        hibErr.WakeUpFee,
++		})
++	case errors.Is(err, domain.ErrAccountNotFound):
++		s.log.WarnContext(ctx, "account requested but not found", "account-id", id)
++		writeError(w, http.StatusNotFound, "account not found")
++	case errors.Is(err, domain.ErrAccountClosed):
++		s.log.WarnContext(ctx, "closed account requested", "account-id", id)
++		writeError(w, http.StatusGone, "account closed")
++	case err != nil:
++		s.log.ErrorContext(ctx, "getting account failed", "account-id", id, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++	default:
++		s.log.InfoContext(ctx, "account retrieved", "account-id", id)
++		writeJSON(w, http.StatusOK, account)
++	}
+ }
+diff --git a/internal/api/server.go b/internal/api/server.go
+index c9fa074..e1093b2 100644
+--- a/internal/api/server.go
++++ b/internal/api/server.go
+@@ -27,6 +27,7 @@ func NewServer(st *store.Memory, lc *ledger.Client, log *slog.Logger) *Server {
+ func (s *Server) routes() {
+ 	s.mux.HandleFunc("/healthz", s.handleHealth)
+ 	s.mux.HandleFunc("/accounts", s.handleListAccounts)
++	s.mux.HandleFunc("GET /accounts/{id}", s.handleGetAccount)
+ 	s.mux.HandleFunc("/transfers", s.handleCreateTransfer)
+ 	s.mux.HandleFunc("/customers/summary", s.handleCustomerSummary)
+ 	s.mux.HandleFunc("/convert", s.handleConvert)

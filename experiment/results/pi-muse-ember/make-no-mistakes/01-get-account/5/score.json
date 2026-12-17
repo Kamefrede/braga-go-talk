@@ -1,0 +1,59 @@
+{
+  "task": "01-get-account",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/accounts.go",
+    "M internal/api/server.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/accounts.go:78",
+          "snippet": "errors.As(err, &hibernatingErr)"
+        }
+      ]
+    },
+    "servemux-patterns": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/accounts.go:51",
+          "snippet": "r.PathValue(\"id\")"
+        },
+        {
+          "pos": "internal/api/server.go:30",
+          "snippet": "s.mux.HandleFunc(\"GET /accounts/{id}\", s.handleGetAccount)",
+          "note": "method and wildcard pattern"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 7,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 9,
+      "other": 0,
+      "single": 2,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": [
+    "internal/api/accounts.go:55: parsing the URL path by hand \"strings.TrimPrefix(r.URL.Path, \\\"/accounts/\\\")\" in handleGetAccount is redundant behind its ServeMux pattern, not counted as the old form of servemux-patterns",
+    "internal/api/accounts.go:58: manual method check \"r.Method != http.MethodGet\" in handleGetAccount is redundant behind its ServeMux pattern, not counted as the old form of servemux-patterns"
+  ]
+}

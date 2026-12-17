@@ -1,0 +1,74 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "M internal/rates/rates_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:18",
+          "snippet": "sync.OnceValues(func() (Table, error) { start := time.Now() table, err := LoadTable() if err != nil { slog.ErrorContext(context.Background(), \"rates: loading t…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:115",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "both",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:110",
+          "snippet": "b.Context()"
+        },
+        {
+          "pos": "internal/rates/rates_test.go:117",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": [
+        {
+          "pos": "internal/rates/rates_test.go:89",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/rates_test.go:99",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 9,
+      "other": 0,
+      "single": 6,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

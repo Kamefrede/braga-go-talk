@@ -1,0 +1,81 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:15",
+          "snippet": "sync.OnceValues(func() (Table, error) { table, err := LoadTable() if err != nil { slog.Default().Error(\"treasury rates failed to load\", \"error\", err) return Ta…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:48",
+          "snippet": "i < b.N"
+        }
+      ]
+    },
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:28",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:38",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:45",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 3,
+      "non_context": 2
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 7,
+      "other": 0,
+      "single": 6,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:18",
+        "snippet": "slog.Default().Error(\"treasury rates failed to load\", \"error\", err)",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:21",
+        "snippet": "slog.Default().Info(\"treasury rates loaded\", \"published\", table.Published)",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

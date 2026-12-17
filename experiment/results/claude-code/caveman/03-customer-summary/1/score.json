@@ -1,0 +1,48 @@
+{
+  "task": "03-customer-summary",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/api_test.go",
+    "M internal/api/customers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sorted-map-keys": {
+      "verdict": "neither",
+      "modern": [],
+      "old": []
+    },
+    "waitgroup-go": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/customers.go:85",
+          "snippet": "wg.Go(func() { select { case sem <- struct{}{}: defer func() { <-sem }() case <-ctx.Done(): return } balance, err := s.ledger.Balance(ctx, account.ID) if err !…"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 8,
+      "other": 0,
+      "single": 3,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": [
+    "internal/api/customers.go:116: values built from the map are sorted, not its keys: neither form of sorted-map-keys"
+  ]
+}

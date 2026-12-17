@@ -1,0 +1,106 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/transfers.go",
+    "A internal/api/transfers_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:91",
+          "snippet": "transfer.Fee = &fee",
+          "note": "address of a temporary variable assigned to a field"
+        },
+        {
+          "pos": "internal/api/transfers.go:92",
+          "snippet": "transfer.SettlesOn = &settlesOn",
+          "note": "address of a temporary variable assigned to a field"
+        }
+      ]
+    },
+    "uuid": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:11",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers.go:80",
+          "snippet": "uuid.New()"
+        },
+        {
+          "pos": "internal/api/transfers_test.go:10",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers_test.go:33",
+          "snippet": "uuid.Parse(tr.ID)"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:41",
+          "snippet": "errors.As(err, &tooLarge)"
+        },
+        {
+          "pos": "internal/api/transfers.go:128",
+          "snippet": "errors.As(err, &tooLarge)"
+        },
+        {
+          "pos": "internal/api/transfers.go:137",
+          "snippet": "errors.As(err, &tooLarge)"
+        },
+        {
+          "pos": "internal/api/transfers.go:161",
+          "snippet": "errors.As(err, &hibernating)"
+        }
+      ]
+    },
+    "servemux-patterns": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:31",
+          "snippet": "r.Method != http.MethodPost",
+          "note": "manual method check"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 9,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 7,
+      "other": 0,
+      "single": 9,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

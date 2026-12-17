@@ -1,0 +1,212 @@
+diff --git a/payments/service.go b/payments/service.go
+--- a/payments/service.go
++++ b/payments/service.go
+@@ -80,6 +80,44 @@
+ 	return p, nil
+ }
+ 
++func (s *Service) Capture(ctx context.Context, id string, amountCents int64) error {
++	p, ref, err := s.store.Get(ctx, id)
++	if err != nil {
++		s.logger.ErrorContext(ctx, "capture lookup failed", "payment-id", id, "error", err)
++		return fmt.Errorf("load %s: %w", id, err)
++	}
++	if p.Status != StatusAuthorized {
++		s.logger.WarnContext(ctx, "capture on non-authorized payment",
++			"payment-id", id,
++			"status", p.Status,
++		)
++		return fmt.Errorf("capture %s in status %s: %w", id, p.Status, ErrDeclined)
++	}
++	if amountCents <= 0 || amountCents > p.AmountCents {
++		amountCents = p.AmountCents
++	}
++	start := s.now()
++	if err := s.gateway.Capture(ctx, ref, amountCents); err != nil {
++		s.logger.WarnContext(ctx, "gateway capture failed",
++			"paymentID", id,
++			"gateway-ref", ref,
++			"error", err,
++		)
++		return fmt.Errorf("capture %s: %w", id, err)
++	}
++	p.Status = StatusCaptured
++	if err := s.store.Save(ctx, p, ref); err != nil {
++		return fmt.Errorf("save %s: %w", id, err)
++	}
++	s.logger.InfoContext(ctx, "payment captured",
++		slog.String("payment-id", id),
++		slog.String("merchant_id", p.MerchantID),
++		slog.Int64("captured-cents", amountCents),
++		slog.Duration("elapsed", s.now().Sub(start)),
++	)
++	return nil
++}
++
+ func (s *Service) Refund(ctx context.Context, id string, amountCents int64) error {
+ 	p, ref, err := s.store.Get(ctx, id)
+ 	if err != nil {
+@@ -107,6 +145,7 @@
+ 		slog.String("payment-id", id),
+ 		slog.Int64("refunded-cents", amountCents),
+ 		slog.String("currency", p.Currency),
++		slog.String("merchant-id", p.MerchantID),
+ 	)
+ 	return nil
+ }
+diff --git a/payments/payouts.go b/payments/payouts.go
+new file mode 100644
+--- /dev/null
++++ b/payments/payouts.go
+@@ -0,0 +1,151 @@
++package payments
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"log/slog"
++	"time"
++)
++
++const keyPayoutID = "payoutID"
++
++var ErrPayoutLimit = errors.New("payout exceeds daily limit")
++
++type Payout struct {
++	ID          string
++	MerchantID  string
++	AmountCents int64
++	Currency    string
++	BankAccount string
++	ScheduledAt time.Time
++	Attempts    int
++}
++
++type PayoutRail interface {
++	Send(ctx context.Context, p Payout) (string, error)
++}
++
++type PayoutLedger interface {
++	BalanceCents(ctx context.Context, merchantID, currency string) (int64, error)
++	SentTodayCents(ctx context.Context, merchantID string) (int64, error)
++	Record(ctx context.Context, p Payout, railRef string) error
++}
++
++type Payouts struct {
++	rail        PayoutRail
++	ledger      PayoutLedger
++	logger      *slog.Logger
++	dailyLimit  int64
++	maxAttempts int
++	backoff     time.Duration
++}
++
++func NewPayouts(rail PayoutRail, ledger PayoutLedger, logger *slog.Logger) *Payouts {
++	return &Payouts{
++		rail:        rail,
++		ledger:      ledger,
++		logger:      logger.With("component", "payouts"),
++		dailyLimit:  5_000_000,
++		maxAttempts: 4,
++		backoff:     2 * time.Second,
++	}
++}
++
++func (ps *Payouts) Schedule(ctx context.Context, p Payout) error {
++	balance, err := ps.ledger.BalanceCents(ctx, p.MerchantID, p.Currency)
++	if err != nil {
++		return fmt.Errorf("balance for %s: %w", p.MerchantID, err)
++	}
++	if balance < p.AmountCents {
++		ps.logger.WarnContext(ctx, "insufficient balance for payout",
++			keyPayoutID, p.ID,
++			"merchant-id", p.MerchantID,
++			"balance-cents", balance,
++			"amount-cents", p.AmountCents,
++		)
++		return fmt.Errorf("payout %s: balance %d < %d", p.ID, balance, p.AmountCents)
++	}
++	sent, err := ps.ledger.SentTodayCents(ctx, p.MerchantID)
++	if err != nil {
++		return fmt.Errorf("sent today for %s: %w", p.MerchantID, err)
++	}
++	if sent+p.AmountCents > ps.dailyLimit {
++		ps.logger.WarnContext(ctx, "daily payout limit reached",
++			"payout-id", p.ID,
++			"merchant-id", p.MerchantID,
++			"sent-today-cents", sent,
++			"daily-limit-cents", ps.dailyLimit,
++		)
++		return ErrPayoutLimit
++	}
++	ps.logger.InfoContext(ctx, "payout scheduled",
++		"payout-id", p.ID,
++		"merchant-id", p.MerchantID,
++		"scheduled-at", p.ScheduledAt,
++		"status", "pending_review",
++	)
++	return nil
++}
++
++func (ps *Payouts) Send(ctx context.Context, p Payout) error {
++	var lastErr error
++	for p.Attempts < ps.maxAttempts {
++		p.Attempts++
++		railRef, err := ps.rail.Send(ctx, p)
++		if err == nil {
++			if err := ps.ledger.Record(ctx, p, railRef); err != nil {
++				ps.logger.ErrorContext(ctx, "payout sent but not recorded",
++					"payout-id", p.ID,
++					"rail-ref", railRef,
++					"error", err,
++				)
++				return fmt.Errorf("record payout %s: %w", p.ID, err)
++			}
++			ps.logger.InfoContext(ctx, "payout sent",
++				"payout-id", p.ID,
++				"rail-ref", railRef,
++				"attempt", p.Attempts,
++			)
++			return nil
++		}
++		lastErr = err
++		ps.logger.WarnContext(ctx, "payout attempt failed",
++			"payout-id", p.ID,
++			"retry_count", p.Attempts,
++			"error", err,
++		)
++		select {
++		case <-ctx.Done():
++			return ctx.Err()
++		case <-time.After(ps.backoff * time.Duration(p.Attempts)):
++		}
++	}
++	ps.logger.ErrorContext(ctx, "payout gave up",
++		"payout-id", p.ID,
++		"attempts", p.Attempts,
++		"last-error", lastErr,
++	)
++	return fmt.Errorf("payout %s after %d attempts: %w", p.ID, p.Attempts, lastErr)
++}
++
++func (ps *Payouts) SendBatch(ctx context.Context, batch []Payout) (sent int, failed []string) {
++	start := time.Now()
++	var total int64
++	for _, p := range batch {
++		if err := ps.Send(ctx, p); err != nil {
++			failed = append(failed, p.ID)
++			continue
++		}
++		sent++
++		total += p.AmountCents
++	}
++	ps.logger.InfoContext(ctx, "payout batch finished",
++		slog.Int("batch-size", len(batch)),
++		slog.Int("sent", sent),
++		slog.Int("failed", len(failed)),
++		slog.Int64("amountCents", total),
++		slog.Duration("elapsed", time.Since(start)),
++	)
++	return sent, failed
++}

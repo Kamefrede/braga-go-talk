@@ -1,0 +1,85 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/server.go",
+    "M internal/api/transfers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:100",
+          "snippet": "transfer.Fee = &fee",
+          "note": "address of a temporary variable assigned to a field"
+        },
+        {
+          "pos": "internal/api/transfers.go:101",
+          "snippet": "transfer.SettlesOn = &settlesOn",
+          "note": "address of a temporary variable assigned to a field"
+        }
+      ]
+    },
+    "uuid": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:8",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers.go:90",
+          "snippet": "uuid.New()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:51",
+          "snippet": "errors.AsType[*domain.AccountHibernatingError](err)"
+        }
+      ],
+      "old": []
+    },
+    "servemux-patterns": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/server.go:30",
+          "snippet": "s.mux.HandleFunc(\"POST /transfers\", s.handleCreateTransfer)",
+          "note": "method pattern"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 10,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 6,
+      "other": 0,
+      "single": 11,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

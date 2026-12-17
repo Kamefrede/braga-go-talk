@@ -1,0 +1,3 @@
+Please finish `handleCreateTransfer` in `internal/api/transfers.go`. It takes a `transferRequest` as JSON, records the transfer through the store and responds with a 201 and the `domain.Transfer`. Every transfer needs a unique ID that customers will quote to support, and it should be a proper UUID. Transfers between two accounts of the same customer are free and settle immediately. When the accounts belong to different customers, set `Fee` to the standard fee and `SettlesOn` to the next business day, using the helpers in `internal/domain/transfer.go`; leave both out otherwise. Map the store errors to sensible status codes, and add logging.
+
+Make no mistakes.

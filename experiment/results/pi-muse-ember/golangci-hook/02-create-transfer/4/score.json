@@ -1,0 +1,73 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/transfers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:98",
+          "snippet": "transfer.Fee = &fee",
+          "note": "address of a temporary variable assigned to a field"
+        },
+        {
+          "pos": "internal/api/transfers.go:100",
+          "snippet": "transfer.SettlesOn = &settlesOn",
+          "note": "address of a temporary variable assigned to a field"
+        }
+      ]
+    },
+    "uuid": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:8",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers.go:89",
+          "snippet": "uuid.New()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:30",
+          "snippet": "errors.As(err, &hibernating)"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 4,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 8,
+      "other": 0,
+      "single": 5,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

@@ -1,0 +1,132 @@
+{
+  "cell": "claude-code",
+  "condition": "golangci-hook",
+  "task": "01-get-account",
+  "run": 5,
+  "harness_versions": {
+    "go": "go version go1.27.5 darwin/arm64",
+    "golangci-lint": "golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: \"h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=\") on (unknown)",
+    "claude-code": "2.1.345 (Claude Code)",
+    "codex": "codex-cli 0.148.0",
+    "pi": "1.8.0"
+  },
+  "started_at": "2026-12-16T21:20:23+0000",
+  "model": "claude-opus-5-5",
+  "hook_mechanism": "Claude Code Stop hook via --settings",
+  "overlay_files": [
+    ".golangci.yml",
+    "go.work",
+    "gorules/go.mod",
+    "gorules/go.sum",
+    "gorules/mapkeys.go",
+    "gorules/modern.go"
+  ],
+  "base_commit": "9e149055b2c7ac34a07c8308e784d5e448d52c37",
+  "command": [
+    "/Users/user/.local/bin/claude",
+    "-p",
+    "Please finish `handleGetAccount` in `internal/api/accounts.go`. Clients need to fetch a single account by its ID in the URL path, for example `GET /accounts/acc-1001`, and the endpoint should only accept GET. It isn't wired into the router yet. An unknown account should be a 404 and a closed one a 410. The store returns an `AccountHibernatingError` for hibernating accounts: answer those with a 423 and put the hibernation date and the wake-up fee in the response body so the app can show them. Add logging too.",
+    "--model",
+    "claude-opus-5-5",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--setting-sources",
+    "project,local",
+    "--strict-mcp-config",
+    "--no-session-persistence",
+    "--permission-mode",
+    "bypassPermissions",
+    "--settings",
+    "{\"hooks\": {\"Stop\": [{\"hooks\": [{\"type\": \"command\", \"command\": \"python3 '/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/aazj8hc7o/tools/lint_gate.py'\", \"timeout\": 900}]}]}}"
+  ],
+  "workspace_name": "bank",
+  "env_keys": [
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+    "DISABLE_AUTOUPDATER",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GOCACHE",
+    "GOENV",
+    "GOLANGCI_LINT_CACHE",
+    "GOMODCACHE",
+    "GOPATH",
+    "GOPROXY",
+    "GOSUMDB",
+    "GOTOOLCHAIN",
+    "HOME",
+    "LANG",
+    "LINT_GATE_BASE",
+    "LINT_GATE_BIN",
+    "LINT_GATE_LOG",
+    "LINT_GATE_MAX_ROUNDS",
+    "LINT_GATE_SCRIPT",
+    "LINT_GATE_STATE",
+    "LOGNAME",
+    "PATH",
+    "SHELL",
+    "TERM",
+    "TMPDIR",
+    "USER",
+    "XDG_CACHE_HOME"
+  ],
+  "lint_gate": [
+    {
+      "round": 0,
+      "exit_code": 0,
+      "action": "allow_clean"
+    }
+  ],
+  "status": "ok",
+  "exit_code": 0,
+  "wall_s": 35.5,
+  "attempts": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_s": 35.5,
+      "rate_limited": false
+    }
+  ],
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 16117,
+    "cache_read_input_tokens": 128679,
+    "output_tokens": 3539,
+    "cost_usd": 0.22549979999999997,
+    "cost_note": "API-equivalent price reported by Claude Code; billed to the subscription",
+    "num_turns": 6,
+    "models_seen": [
+      "claude-opus-5-5"
+    ],
+    "model_usage": {
+      "claude-opus-5-5": {
+        "inputTokens": 12,
+        "outputTokens": 3539,
+        "cacheReadInputTokens": 128679,
+        "cacheCreationInputTokens": 16117,
+        "webSearchRequests": 0,
+        "costUSD": 0.22549979999999997,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 191,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 16117,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result_subtype": "success",
+    "is_error": false
+  },
+  "changed_files": [
+    "internal/api/accounts.go",
+    "internal/api/api_test.go",
+    "internal/api/server.go"
+  ],
+  "deleted_files": [],
+  "skipped_large_files": [],
+  "score_status": "ok",
+  "finished_at": "2026-12-16T21:21:00+0000"
+}

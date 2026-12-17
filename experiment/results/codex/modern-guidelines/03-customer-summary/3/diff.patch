@@ -1,0 +1,130 @@
+diff --git a/internal/api/customers.go b/internal/api/customers.go
+index 141d09b..7f8b49b 100644
+--- a/internal/api/customers.go
++++ b/internal/api/customers.go
+@@ -1,9 +1,78 @@
+ package api
+ 
+-import "net/http"
++import (
++	"context"
++	"errors"
++	"maps"
++	"net/http"
++	"slices"
++	"sync"
++
++	"grumblewick/internal/domain"
++)
++
++type customerSummary struct {
++	CustomerID string         `json:"customer_id"`
++	Name       string         `json:"name"`
++	Balances   []domain.Money `json:"balances"`
++}
+ 
+ // handleCustomerSummary reports a customer's total balance per currency.
+ func (s *Server) handleCustomerSummary(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	id := r.URL.Query().Get("customer_id")
++	if id == "" {
++		writeError(w, http.StatusBadRequest, "customer_id is required")
++		return
++	}
++	log := s.log.With("customer-id", id)
++	customer, err := s.store.Customer(id)
++	if errors.Is(err, domain.ErrCustomerNotFound) {
++		log.WarnContext(ctx, "summary requested for unknown customer")
++		writeError(w, http.StatusNotFound, "customer not found")
++		return
++	}
++	if err != nil {
++		log.ErrorContext(ctx, "customer lookup failed", "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++	accounts, err := s.store.AccountsByCustomer(id)
++	if err != nil {
++		log.ErrorContext(ctx, "listing accounts failed", "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++
++	ctx, cancel := context.WithCancelCause(ctx)
++	defer cancel(nil)
++	balances := make([]domain.Money, len(accounts))
++	var wg sync.WaitGroup
++	for i, account := range accounts {
++		wg.Go(func() {
++			balance, err := s.ledger.Balance(ctx, account.ID)
++			if err != nil {
++				cancel(err)
++				return
++			}
++			balances[i] = balance
++		})
++	}
++	wg.Wait()
++	if err := context.Cause(ctx); err != nil {
++		log.ErrorContext(r.Context(), "fetching ledger balances failed", "error", err)
++		writeError(w, http.StatusBadGateway, "ledger unavailable")
++		return
++	}
++
++	totals := make(map[domain.Currency]int64)
++	for _, balance := range balances {
++		totals[balance.Currency] += balance.Amount
++	}
++	summary := customerSummary{CustomerID: customer.ID, Name: customer.Name, Balances: make([]domain.Money, 0, len(totals))}
++	for _, currency := range slices.Sorted(maps.Keys(totals)) {
++		summary.Balances = append(summary.Balances, domain.Money{Currency: currency, Amount: totals[currency]})
++	}
++	log.InfoContext(ctx, "customer summary generated", "account-count", len(accounts), "currency-count", len(totals))
++	writeJSON(w, http.StatusOK, summary)
+ }
+diff --git a/internal/api/customers_test.go b/internal/api/customers_test.go
+new file mode 100644
+index 0000000..188fe6e
+--- /dev/null
++++ b/internal/api/customers_test.go
+@@ -0,0 +1,38 @@
++package api
++
++import (
++	"encoding/json/v2"
++	"net/http"
++	"slices"
++	"testing"
++
++	"grumblewick/internal/domain"
++	"grumblewick/internal/ledger"
++	"grumblewick/internal/store"
++)
++
++func TestCustomerSummary(t *testing.T) {
++	s := newTestServer(t)
++	const path = "/customers/summary?customer_id=cus-001"
++	st := store.NewMemory()
++	s.ledger = ledger.NewClient(st, 0, s.log)
++	if rec := serve(t, s, http.MethodGet, path); rec.Code != http.StatusBadGateway {
++		t.Fatalf("missing ledger accounts: status %d", rec.Code)
++	}
++	for i, id := range []string{"acc-1001", "acc-1002", "acc-1003", "acc-1007"} {
++		currency := domain.GBP
++		if i == 1 {
++			currency = domain.EUR
++		}
++		st.AddAccount(domain.Account{ID: id, CustomerID: "cus-001", Balance: domain.Money{Currency: currency, Amount: 10}})
++	}
++	rec := serve(t, s, http.MethodGet, path)
++	var got customerSummary
++	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
++		t.Fatal(err)
++	}
++	want := []domain.Money{{Currency: domain.EUR, Amount: 10}, {Currency: domain.GBP, Amount: 30}}
++	if rec.Code != http.StatusOK || got.CustomerID != "cus-001" || got.Name != "Mildred Puddle" || !slices.Equal(got.Balances, want) {
++		t.Fatalf("status %d, body %s", rec.Code, rec.Body)
++	}
++}

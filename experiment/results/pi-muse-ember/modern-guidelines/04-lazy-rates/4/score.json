@@ -1,0 +1,81 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "M internal/rates/rates_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:19",
+          "snippet": "sync.OnceValues(func() (Table, error) { logger := slog.Default() logger.Info(\"loading treasury exchange rates\") table, err := LoadTable() if err != nil { err =…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:107",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/rates_test.go:36",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/rates_test.go:103",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 1,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 2,
+      "other": 0,
+      "single": 5,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:21",
+        "snippet": "logger.Info(\"loading treasury exchange rates\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:25",
+        "snippet": "logger.Error(\"failed to load treasury exchange rates\", \"error\", err)",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:28",
+        "snippet": "logger.Info(\"loaded treasury exchange rates\", \"published\", table.Published.Format(time.DateOnly))",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

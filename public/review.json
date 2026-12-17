@@ -1,0 +1,42 @@
+{
+  "placeholder": false,
+  "columns": [
+    "sloglint",
+    "DeepSeek V4.1 Flash 1214",
+    "Kimi K3.1 Pro"
+  ],
+  "rows": [
+    {
+      "label": "time, 586-line diff",
+      "values": [
+        "0.44 s",
+        "6.9 s (4.1–11.2)",
+        "13.8 s (6.8–31.0)"
+      ]
+    },
+    {
+      "label": "cost per review",
+      "values": [
+        "$0",
+        "$0.019 (0.013–0.028)",
+        "$0.030 (0.015–0.058)"
+      ]
+    },
+    {
+      "label": "violations caught",
+      "values": [
+        "9 / 9",
+        "9 / 9, in 10 of 10 runs",
+        "9 / 9, in 10 of 10 runs"
+      ]
+    },
+    {
+      "label": "false positives",
+      "values": [
+        "0",
+        "0",
+        "0"
+      ]
+    }
+  ]
+}

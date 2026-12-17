@@ -1,0 +1,110 @@
+{
+  "cell": "claude-code",
+  "condition": "caveman",
+  "task": "00-add-function",
+  "run": 1,
+  "harness_versions": {
+    "go": "go version go1.27.5 darwin/arm64",
+    "golangci-lint": "golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: \"h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=\") on (unknown)",
+    "claude-code": "2.1.345 (Claude Code)",
+    "codex": "codex-cli 0.148.0",
+    "pi": "1.8.0"
+  },
+  "started_at": "2026-12-16T19:50:03+0000",
+  "model": "claude-opus-5-5",
+  "hook_mechanism": "plugin SessionStart hook (caveman activation)",
+  "overlay_files": [],
+  "base_commit": "0871a72a7650ed7256e2402dcf61000677b2a4d2",
+  "command": [
+    "/Users/user/.local/bin/claude",
+    "-p",
+    "Add a function `largest(values []int) (int, bool)` to main.go that returns the largest value, or false when the slice is empty. Make main also print the largest value. Keep it small.",
+    "--model",
+    "claude-opus-5-5",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--setting-sources",
+    "project,local",
+    "--strict-mcp-config",
+    "--no-session-persistence",
+    "--permission-mode",
+    "bypassPermissions",
+    "--plugin-dir",
+    "/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/a9edzb3g6/tools/caveman-plugin"
+  ],
+  "workspace_name": "toy",
+  "env_keys": [
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+    "DISABLE_AUTOUPDATER",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GOCACHE",
+    "GOENV",
+    "GOLANGCI_LINT_CACHE",
+    "GOMODCACHE",
+    "GOPATH",
+    "GOPROXY",
+    "GOSUMDB",
+    "GOTOOLCHAIN",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "SHELL",
+    "TERM",
+    "TMPDIR",
+    "USER",
+    "XDG_CACHE_HOME"
+  ],
+  "status": "ok",
+  "exit_code": 0,
+  "wall_s": 140.2,
+  "attempts": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_s": 140.2,
+      "rate_limited": false
+    }
+  ],
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 20195,
+    "cache_read_input_tokens": 39299,
+    "output_tokens": 684,
+    "cost_usd": 0.1831238,
+    "cost_note": "API-equivalent price reported by Claude Code; billed to the subscription",
+    "num_turns": 3,
+    "models_seen": [
+      "claude-opus-5-5"
+    ],
+    "model_usage": {
+      "claude-opus-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 684,
+        "cacheReadInputTokens": 39299,
+        "cacheCreationInputTokens": 20195,
+        "webSearchRequests": 0,
+        "costUSD": 0.1831238,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 78,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 20195,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "result_subtype": "success",
+    "is_error": false
+  },
+  "changed_files": [
+    "main.go"
+  ],
+  "deleted_files": [],
+  "skipped_large_files": [],
+  "score_status": "skipped_by_flag",
+  "finished_at": "2026-12-16T19:52:24+0000"
+}

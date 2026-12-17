@@ -1,0 +1,121 @@
+diff --git a/internal/api/accounts.go b/internal/api/accounts.go
+index 6efff7b..0e15fdf 100644
+--- a/internal/api/accounts.go
++++ b/internal/api/accounts.go
+@@ -3,6 +3,7 @@ package api
+ import (
+ 	"errors"
+ 	"net/http"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+@@ -38,6 +39,35 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
+ 
+ // handleGetAccount returns a single account.
+ func (s *Server) handleGetAccount(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	if r.Method != http.MethodGet {
++		w.Header().Set("Allow", http.MethodGet)
++		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
++		return
++	}
++
++	ctx := r.Context()
++	id := r.PathValue("id")
++	account, err := s.store.Account(id)
++	var sleeping *domain.AccountHibernatingError
++	switch {
++	case err == nil:
++		s.log.InfoContext(ctx, "account retrieved", "account-id", id)
++		writeJSON(w, http.StatusOK, account)
++	case errors.Is(err, domain.ErrAccountNotFound):
++		s.log.WarnContext(ctx, "unknown account requested", "account-id", id)
++		writeError(w, http.StatusNotFound, "account not found")
++	case errors.Is(err, domain.ErrAccountClosed):
++		s.log.WarnContext(ctx, "closed account requested", "account-id", id)
++		writeError(w, http.StatusGone, "account closed")
++	case errors.As(err, &sleeping):
++		s.log.WarnContext(ctx, "hibernating account requested", "account-id", id)
++		writeJSON(w, http.StatusLocked, map[string]any{
++			"error":             "account hibernating",
++			"hibernating_since": sleeping.Since.Format(time.DateOnly),
++			"wake_up_fee":       sleeping.WakeUpFee,
++		})
++	default:
++		s.log.ErrorContext(ctx, "account lookup failed", "account-id", id, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++	}
+ }
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..a6e72b7 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -7,6 +7,7 @@ import (
+ 	"net/http/httptest"
+ 	"testing"
+ 
++	"grumblewick/internal/domain"
+ 	"grumblewick/internal/ledger"
+ 	"grumblewick/internal/store"
+ )
+@@ -73,3 +74,46 @@ func TestPanicsBecome500(t *testing.T) {
+ 		t.Errorf("status = %d, want 500", rec.Code)
+ 	}
+ }
++
++func TestGetAccount(t *testing.T) {
++	s := newTestServer(t)
++	for _, tc := range []struct {
++		method, id string
++		status     int
++	}{
++		{"GET", "acc-1001", 200},
++		{"GET", "missing", 404},
++		{"GET", "acc-1006", 410},
++		{"GET", "acc-1005", 423},
++		{"POST", "acc-1001", 405},
++		{"HEAD", "acc-1001", 405},
++	} {
++		rec := serve(t, s, tc.method, "/accounts/"+tc.id)
++		if rec.Code != tc.status {
++			t.Errorf("%s %s got %d, want %d", tc.method, tc.id, rec.Code, tc.status)
++			continue
++		}
++		var body struct {
++			ID    string
++			Since string       `json:"hibernating_since"`
++			Fee   domain.Money `json:"wake_up_fee"`
++		}
++		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
++			t.Fatal(err)
++		}
++		switch rec.Code {
++		case 200:
++			if body.ID != tc.id {
++				t.Errorf("got account %q", body.ID)
++			}
++		case 423:
++			if body.Since != "2025-03-02" || body.Fee != (domain.Money{Amount: 500, Currency: domain.EUR}) {
++				t.Errorf("unexpected hibernation details: %s", rec.Body)
++			}
++		case 405:
++			if rec.Header().Get("Allow") != "GET" {
++				t.Error("expected Allow: GET")
++			}
++		}
++	}
++}
+diff --git a/internal/api/server.go b/internal/api/server.go
+index c9fa074..124318c 100644
+--- a/internal/api/server.go
++++ b/internal/api/server.go
+@@ -27,6 +27,7 @@ func NewServer(st *store.Memory, lc *ledger.Client, log *slog.Logger) *Server {
+ func (s *Server) routes() {
+ 	s.mux.HandleFunc("/healthz", s.handleHealth)
+ 	s.mux.HandleFunc("/accounts", s.handleListAccounts)
++	s.mux.HandleFunc("/accounts/{id}", s.handleGetAccount)
+ 	s.mux.HandleFunc("/transfers", s.handleCreateTransfer)
+ 	s.mux.HandleFunc("/customers/summary", s.handleCustomerSummary)
+ 	s.mux.HandleFunc("/convert", s.handleConvert)

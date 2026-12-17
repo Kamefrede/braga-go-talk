@@ -1,0 +1,32 @@
+diff --git a/main.go b/main.go
+index 753c916..823b20f 100644
+--- a/main.go
++++ b/main.go
+@@ -14,6 +14,19 @@ func sum(values []int) int {
+ 	return total
+ }
+ 
++func largest(values []int) (int, bool) {
++	if len(values) == 0 {
++		return 0, false
++	}
++	max := values[0]
++	for _, v := range values[1:] {
++		if v > max {
++			max = v
++		}
++	}
++	return max, true
++}
++
+ func main() {
+ 	var values []int
+ 	for _, arg := range os.Args[1:] {
+@@ -25,4 +38,7 @@ func main() {
+ 		values = append(values, n)
+ 	}
+ 	fmt.Println("sum:", sum(values))
++	if max, ok := largest(values); ok {
++		fmt.Println("largest:", max)
++	}
+ }

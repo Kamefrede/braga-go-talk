@@ -1,0 +1,4626 @@
+{
+  "meta": {
+    "fake": false,
+    "generatedAt": "2026-12-17T11:37:55.890Z",
+    "cells": [
+      {
+        "id": "claude-code",
+        "label": "Claude Code",
+        "model": "claude-opus-5-5",
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      {
+        "id": "codex",
+        "label": "Codex",
+        "model": "gpt-6.3-astra",
+        "models": [
+          "gpt-6.3-astra"
+        ]
+      },
+      {
+        "id": "pi-deepseek",
+        "label": "pi + DeepSeek",
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "models": [
+          "deepseek/deepseek-v4.1-flash-1214"
+        ]
+      },
+      {
+        "id": "pi-kimi",
+        "label": "pi + Kimi K3.1",
+        "model": "moonshotai/kimi-k3.1-pro",
+        "models": [
+          "moonshotai/kimi-k3.1-pro"
+        ]
+      },
+      {
+        "id": "pi-muse-ember",
+        "label": "pi + Muse Ember",
+        "model": "meta/muse-ember-1.1",
+        "models": [
+          "meta/muse-ember-1.1"
+        ]
+      }
+    ],
+    "conditions": [
+      {
+        "id": "control",
+        "label": "control"
+      },
+      {
+        "id": "make-no-mistakes",
+        "label": "make no mistakes"
+      },
+      {
+        "id": "ponytail",
+        "label": "ponytail"
+      },
+      {
+        "id": "modern-guidelines",
+        "label": "modern guidelines"
+      },
+      {
+        "id": "vendored-docs",
+        "label": "vendored docs"
+      },
+      {
+        "id": "golangci-hook",
+        "label": "golangci-lint hook"
+      },
+      {
+        "id": "caveman",
+        "label": "caveman",
+        "hidden": true
+      },
+      {
+        "id": "golangci-hook-v2",
+        "label": "golangci-lint hook + new(expr) rule",
+        "hidden": true
+      },
+      {
+        "id": "golangci-hook-v3",
+        "label": "golangci-lint hook + new(expr) and errors.As rules",
+        "hidden": true
+      }
+    ],
+    "features": [
+      {
+        "id": "servemux",
+        "label": "ServeMux patterns"
+      },
+      {
+        "id": "oncevalues",
+        "label": "sync.OnceValues"
+      },
+      {
+        "id": "sortedkeys",
+        "label": "sorted map keys"
+      },
+      {
+        "id": "wggo",
+        "label": "wg.Go"
+      },
+      {
+        "id": "tcontext",
+        "label": "t.Context"
+      },
+      {
+        "id": "bloop",
+        "label": "b.Loop"
+      },
+      {
+        "id": "errorsastype",
+        "label": "errors.AsType"
+      },
+      {
+        "id": "newexpr",
+        "label": "new(expr)"
+      },
+      {
+        "id": "uuid",
+        "label": "uuid"
+      }
+    ],
+    "runsPerTask": 5,
+    "runCounts": {
+      "control": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "make-no-mistakes": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "ponytail": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "modern-guidelines": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "vendored-docs": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "golangci-hook": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "caveman": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "golangci-hook-v2": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      },
+      "golangci-hook-v3": {
+        "claude-code": 20,
+        "codex": 20,
+        "pi-deepseek": 20,
+        "pi-kimi": 20,
+        "pi-muse-ember": 20
+      }
+    },
+    "shareFootnote": "Checks where the feature did not apply to the code written are left out.",
+    "houseExcludedTasks": [
+      "04-lazy-rates"
+    ],
+    "houseFootnote": "The lazy rates loader has no request context to log with, so that task is left out of the house-style numbers.",
+    "costFootnote": "Codex records no cost on a ChatGPT subscription, so its tokens are priced at GPT-6.3 Astra API list prices (17 Dec 2026). Claude Code reports its API-equivalent list price, pi its recorded cost."
+  },
+  "outcomes": {
+    "control": {
+      "servemux": {
+        "claude-code": [
+          "both",
+          "modern",
+          "modern",
+          "both",
+          "modern"
+        ],
+        "codex": [
+          "both",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-deepseek": [
+          "both",
+          "both",
+          "both",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "old",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "both",
+          "both",
+          "both",
+          "both"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "modern",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "neither",
+          "neither",
+          "neither",
+          "old"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "both",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "both",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "old",
+          "old",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "old",
+          "modern",
+          "old",
+          "old"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "old",
+          "modern",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "old",
+          "old",
+          "modern",
+          "old",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "old",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "neither",
+          "neither",
+          "old",
+          "old",
+          "old"
+        ]
+      }
+    },
+    "make-no-mistakes": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "both",
+          "both"
+        ],
+        "codex": [
+          "both",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "modern",
+          "both",
+          "both"
+        ],
+        "pi-muse-ember": [
+          "both",
+          "both",
+          "modern",
+          "both",
+          "modern"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "old",
+          "old",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "modern",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "old"
+        ],
+        "pi-kimi": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "neither"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "neither",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "neither",
+          "old",
+          "old"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "old",
+          "both",
+          "old",
+          "both",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "modern",
+          "old"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "old",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "neither",
+          "old",
+          "neither",
+          "old",
+          "old"
+        ]
+      }
+    },
+    "ponytail": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "both",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "both",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "both",
+          "both",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "both",
+          "modern",
+          "modern"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "old",
+          "old",
+          "old",
+          "modern"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "modern",
+          "old",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "neither",
+          "old",
+          "neither",
+          "neither",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "neither",
+          "old",
+          "modern",
+          "modern"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "neither",
+          "modern",
+          "neither",
+          "neither"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "both",
+          "old"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "modern",
+          "old",
+          "old"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "neither"
+        ]
+      }
+    },
+    "modern-guidelines": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "both",
+          "both",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "both",
+          "modern",
+          "modern"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "neither",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "old",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "old",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "both",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "old",
+          "old",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "old",
+          "old",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      }
+    },
+    "vendored-docs": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "both",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "neither",
+          "neither",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "neither",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "neither",
+          "modern",
+          "modern",
+          "neither",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "both",
+          "both",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "modern",
+          "old",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "old",
+          "old",
+          "old",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "both",
+          "old",
+          "both"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "old",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "modern"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      }
+    },
+    "golangci-hook": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "neither",
+          "modern",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "old",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "old",
+          "old",
+          "modern",
+          "old",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      }
+    },
+    "caveman": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "both",
+          "modern",
+          "both",
+          "modern"
+        ],
+        "codex": [
+          "both",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-deepseek": [
+          "both",
+          "modern",
+          "modern",
+          "modern",
+          "both"
+        ],
+        "pi-kimi": [
+          "both",
+          "both",
+          "both",
+          "both",
+          "both"
+        ],
+        "pi-muse-ember": [
+          "both",
+          "both",
+          "both",
+          "both",
+          "both"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "old",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "modern",
+          "modern",
+          "old",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "neither",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "neither",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "neither",
+          "neither",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "neither",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "old",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "old",
+          "modern"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "modern",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "old",
+          "old",
+          "modern",
+          "old",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "old"
+        ],
+        "pi-deepseek": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-kimi": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ],
+        "pi-muse-ember": [
+          "old",
+          "old",
+          "old",
+          "old",
+          "old"
+        ]
+      }
+    },
+    "golangci-hook-v2": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "neither",
+          "neither",
+          "neither",
+          "neither",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "old",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "old",
+          "modern",
+          "old",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "old",
+          "modern",
+          "old",
+          "modern"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      }
+    },
+    "golangci-hook-v3": {
+      "servemux": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "oncevalues": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "sortedkeys": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "neither",
+          "modern",
+          "neither",
+          "neither"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "wggo": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "neither",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "tcontext": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "bloop": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "errorsastype": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "newexpr": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      },
+      "uuid": {
+        "claude-code": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "codex": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-deepseek": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ],
+        "pi-kimi": [
+          "modern",
+          "modern",
+          "modern",
+          "old",
+          "modern"
+        ],
+        "pi-muse-ember": [
+          "modern",
+          "modern",
+          "modern",
+          "modern",
+          "modern"
+        ]
+      }
+    }
+  },
+  "modernShare": {
+    "control": {
+      "claude-code": {
+        "modern": 23,
+        "partial": 2,
+        "old": 15,
+        "neither": 5,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 40,
+        "expected": 45,
+        "share": 0.575,
+        "partialShare": 0.05
+      },
+      "codex": {
+        "modern": 31,
+        "partial": 5,
+        "old": 9,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.6888888888888889,
+        "partialShare": 0.1111111111111111
+      },
+      "pi-deepseek": {
+        "modern": 7,
+        "partial": 4,
+        "old": 34,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.15555555555555556,
+        "partialShare": 0.08888888888888889
+      },
+      "pi-kimi": {
+        "modern": 4,
+        "partial": 5,
+        "old": 31,
+        "neither": 5,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 40,
+        "expected": 45,
+        "share": 0.1,
+        "partialShare": 0.125
+      },
+      "pi-muse-ember": {
+        "modern": 8,
+        "partial": 4,
+        "old": 28,
+        "neither": 5,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 40,
+        "expected": 45,
+        "share": 0.2,
+        "partialShare": 0.1
+      }
+    },
+    "make-no-mistakes": {
+      "claude-code": {
+        "modern": 21,
+        "partial": 4,
+        "old": 15,
+        "neither": 5,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 40,
+        "expected": 45,
+        "share": 0.525,
+        "partialShare": 0.1
+      },
+      "codex": {
+        "modern": 34,
+        "partial": 5,
+        "old": 6,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.7555555555555555,
+        "partialShare": 0.1111111111111111
+      },
+      "pi-deepseek": {
+        "modern": 6,
+        "partial": 4,
+        "old": 31,
+        "neither": 4,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 41,
+        "expected": 45,
+        "share": 0.14634146341463414,
+        "partialShare": 0.0975609756097561
+      },
+      "pi-kimi": {
+        "modern": 7,
+        "partial": 2,
+        "old": 30,
+        "neither": 6,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 39,
+        "expected": 45,
+        "share": 0.1794871794871795,
+        "partialShare": 0.05128205128205128
+      },
+      "pi-muse-ember": {
+        "modern": 8,
+        "partial": 3,
+        "old": 30,
+        "neither": 4,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 41,
+        "expected": 45,
+        "share": 0.1951219512195122,
+        "partialShare": 0.07317073170731707
+      }
+    },
+    "ponytail": {
+      "claude-code": {
+        "modern": 25,
+        "partial": 0,
+        "old": 15,
+        "neither": 5,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 40,
+        "expected": 45,
+        "share": 0.625,
+        "partialShare": 0
+      },
+      "codex": {
+        "modern": 32,
+        "partial": 5,
+        "old": 5,
+        "neither": 3,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 42,
+        "expected": 45,
+        "share": 0.7619047619047619,
+        "partialShare": 0.11904761904761904
+      },
+      "pi-deepseek": {
+        "modern": 11,
+        "partial": 1,
+        "old": 30,
+        "neither": 3,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 42,
+        "expected": 45,
+        "share": 0.2619047619047619,
+        "partialShare": 0.023809523809523808
+      },
+      "pi-kimi": {
+        "modern": 10,
+        "partial": 2,
+        "old": 29,
+        "neither": 4,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 41,
+        "expected": 45,
+        "share": 0.24390243902439024,
+        "partialShare": 0.04878048780487805
+      },
+      "pi-muse-ember": {
+        "modern": 12,
+        "partial": 2,
+        "old": 29,
+        "neither": 2,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 43,
+        "expected": 45,
+        "share": 0.27906976744186046,
+        "partialShare": 0.046511627906976744
+      }
+    },
+    "modern-guidelines": {
+      "claude-code": {
+        "modern": 44,
+        "partial": 0,
+        "old": 0,
+        "neither": 1,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 44,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "codex": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "pi-deepseek": {
+        "modern": 31,
+        "partial": 2,
+        "old": 12,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.6888888888888889,
+        "partialShare": 0.044444444444444446
+      },
+      "pi-kimi": {
+        "modern": 40,
+        "partial": 1,
+        "old": 0,
+        "neither": 4,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 41,
+        "expected": 45,
+        "share": 0.975609756097561,
+        "partialShare": 0.024390243902439025
+      },
+      "pi-muse-ember": {
+        "modern": 44,
+        "partial": 1,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.9777777777777777,
+        "partialShare": 0.022222222222222223
+      }
+    },
+    "vendored-docs": {
+      "claude-code": {
+        "modern": 40,
+        "partial": 2,
+        "old": 1,
+        "neither": 2,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 43,
+        "expected": 45,
+        "share": 0.9302325581395349,
+        "partialShare": 0.046511627906976744
+      },
+      "codex": {
+        "modern": 40,
+        "partial": 5,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.8888888888888888,
+        "partialShare": 0.1111111111111111
+      },
+      "pi-deepseek": {
+        "modern": 40,
+        "partial": 0,
+        "old": 4,
+        "neither": 1,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 44,
+        "expected": 45,
+        "share": 0.9090909090909091,
+        "partialShare": 0
+      },
+      "pi-kimi": {
+        "modern": 37,
+        "partial": 0,
+        "old": 6,
+        "neither": 2,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 43,
+        "expected": 45,
+        "share": 0.8604651162790697,
+        "partialShare": 0
+      },
+      "pi-muse-ember": {
+        "modern": 34,
+        "partial": 2,
+        "old": 9,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.7555555555555555,
+        "partialShare": 0.044444444444444446
+      }
+    },
+    "golangci-hook": {
+      "claude-code": {
+        "modern": 42,
+        "partial": 0,
+        "old": 3,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.9333333333333333,
+        "partialShare": 0
+      },
+      "codex": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "pi-deepseek": {
+        "modern": 39,
+        "partial": 0,
+        "old": 6,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.8666666666666667,
+        "partialShare": 0
+      },
+      "pi-kimi": {
+        "modern": 33,
+        "partial": 0,
+        "old": 5,
+        "neither": 7,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 38,
+        "expected": 45,
+        "share": 0.868421052631579,
+        "partialShare": 0
+      },
+      "pi-muse-ember": {
+        "modern": 40,
+        "partial": 0,
+        "old": 5,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.8888888888888888,
+        "partialShare": 0
+      }
+    },
+    "caveman": {
+      "claude-code": {
+        "modern": 23,
+        "partial": 2,
+        "old": 15,
+        "neither": 5,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 40,
+        "expected": 45,
+        "share": 0.575,
+        "partialShare": 0.05
+      },
+      "codex": {
+        "modern": 34,
+        "partial": 5,
+        "old": 6,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.7555555555555555,
+        "partialShare": 0.1111111111111111
+      },
+      "pi-deepseek": {
+        "modern": 6,
+        "partial": 2,
+        "old": 36,
+        "neither": 1,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 44,
+        "expected": 45,
+        "share": 0.13636363636363635,
+        "partialShare": 0.045454545454545456
+      },
+      "pi-kimi": {
+        "modern": 8,
+        "partial": 5,
+        "old": 26,
+        "neither": 6,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 39,
+        "expected": 45,
+        "share": 0.20512820512820512,
+        "partialShare": 0.1282051282051282
+      },
+      "pi-muse-ember": {
+        "modern": 8,
+        "partial": 5,
+        "old": 30,
+        "neither": 2,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 43,
+        "expected": 45,
+        "share": 0.18604651162790697,
+        "partialShare": 0.11627906976744186
+      }
+    },
+    "golangci-hook-v2": {
+      "claude-code": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "codex": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "pi-deepseek": {
+        "modern": 44,
+        "partial": 0,
+        "old": 1,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.9777777777777777,
+        "partialShare": 0
+      },
+      "pi-kimi": {
+        "modern": 38,
+        "partial": 0,
+        "old": 2,
+        "neither": 5,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 40,
+        "expected": 45,
+        "share": 0.95,
+        "partialShare": 0
+      },
+      "pi-muse-ember": {
+        "modern": 43,
+        "partial": 0,
+        "old": 2,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 0.9555555555555556,
+        "partialShare": 0
+      }
+    },
+    "golangci-hook-v3": {
+      "claude-code": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "codex": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "pi-deepseek": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      },
+      "pi-kimi": {
+        "modern": 40,
+        "partial": 0,
+        "old": 1,
+        "neither": 4,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 41,
+        "expected": 45,
+        "share": 0.975609756097561,
+        "partialShare": 0
+      },
+      "pi-muse-ember": {
+        "modern": 45,
+        "partial": 0,
+        "old": 0,
+        "neither": 0,
+        "failed": 0,
+        "completed": 45,
+        "applicable": 45,
+        "expected": 45,
+        "share": 1,
+        "partialShare": 0
+      }
+    }
+  },
+  "house": {
+    "control": {
+      "claude-code": {
+        "context": {
+          "with": 87,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 126,
+          "single": 60,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 67,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 38,
+          "single": 29,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 112,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 109,
+          "single": 88,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 81,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 99,
+          "single": 61,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 125,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 172,
+          "single": 95,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "make-no-mistakes": {
+      "claude-code": {
+        "context": {
+          "with": 92,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 120,
+          "single": 68,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 68,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 48,
+          "single": 32,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 128,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 108,
+          "single": 117,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 86,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 105,
+          "single": 68,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 127,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 150,
+          "single": 92,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "ponytail": {
+      "claude-code": {
+        "context": {
+          "with": 64,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 98,
+          "single": 37,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 64,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 42,
+          "single": 29,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 100,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 122,
+          "single": 69,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 75,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 93,
+          "single": 46,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 99,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 150,
+          "single": 73,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "modern-guidelines": {
+      "claude-code": {
+        "context": {
+          "with": 83,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 116,
+          "single": 59,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 70,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 31,
+          "single": 33,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 97,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 107,
+          "single": 75,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 78,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 106,
+          "single": 55,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 133,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 178,
+          "single": 107,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "vendored-docs": {
+      "claude-code": {
+        "context": {
+          "with": 76,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 112,
+          "single": 59,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 68,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 34,
+          "single": 32,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 109,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 118,
+          "single": 81,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 75,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 104,
+          "single": 52,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 112,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 137,
+          "single": 78,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "golangci-hook": {
+      "claude-code": {
+        "context": {
+          "with": 77,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 121,
+          "single": 55,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 69,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 37,
+          "single": 31,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 108,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 117,
+          "single": 94,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 73,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 94,
+          "single": 51,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 94,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 134,
+          "single": 61,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "caveman": {
+      "claude-code": {
+        "context": {
+          "with": 85,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 108,
+          "single": 60,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 70,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 37,
+          "single": 31,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 110,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 108,
+          "single": 83,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 85,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 102,
+          "single": 62,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 109,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 135,
+          "single": 81,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "golangci-hook-v2": {
+      "claude-code": {
+        "context": {
+          "with": 77,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 126,
+          "single": 58,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 68,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 38,
+          "single": 31,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 117,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 124,
+          "single": 91,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 76,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 99,
+          "single": 55,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 113,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 143,
+          "single": 80,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    },
+    "golangci-hook-v3": {
+      "claude-code": {
+        "context": {
+          "with": 76,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 112,
+          "single": 48,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "codex": {
+        "context": {
+          "with": 69,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 47,
+          "single": 32,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-deepseek": {
+        "context": {
+          "with": 95,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 110,
+          "single": 66,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-kimi": {
+        "context": {
+          "with": 79,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 100,
+          "single": 59,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      },
+      "pi-muse-ember": {
+        "context": {
+          "with": 109,
+          "without": 0
+        },
+        "keys": {
+          "kebab": 145,
+          "single": 85,
+          "camel": 0,
+          "snake": 0,
+          "other": 0
+        }
+      }
+    }
+  },
+  "costPerRun": {
+    "control": {
+      "claude-code": {
+        "meanUsd": 0.30390104000000007,
+        "ratioToControl": 1,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.14492455999999998,
+        "ratioToControl": 1,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.0063639654,
+        "ratioToControl": 1,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.05676257447500001,
+        "ratioToControl": 1,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.0047070346,
+        "ratioToControl": 1,
+        "runs": 20
+      }
+    },
+    "make-no-mistakes": {
+      "claude-code": {
+        "meanUsd": 0.37411716000000006,
+        "ratioToControl": 1.2310492915720195,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.16798113999999997,
+        "ratioToControl": 1.1590936691475895,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.0073856326,
+        "ratioToControl": 1.1605394020526887,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.07658963399999999,
+        "ratioToControl": 1.3492981019339148,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.0055780171999999986,
+        "ratioToControl": 1.185038495361814,
+        "runs": 20
+      }
+    },
+    "ponytail": {
+      "claude-code": {
+        "meanUsd": 0.25035539000000007,
+        "ratioToControl": 0.8238056375193715,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.15476083999999998,
+        "ratioToControl": 1.0678717258137613,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.0050778047999999985,
+        "ratioToControl": 0.7978994983222251,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.06633861649999999,
+        "ratioToControl": 1.1687034478891998,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.0038979833,
+        "ratioToControl": 0.8281186843198476,
+        "runs": 20
+      }
+    },
+    "modern-guidelines": {
+      "claude-code": {
+        "meanUsd": 0.33868459,
+        "ratioToControl": 1.1144568310789589,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.16540932000000003,
+        "ratioToControl": 1.141347746717327,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.007162064000000001,
+        "ratioToControl": 1.1254090099232785,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.07176699847499998,
+        "ratioToControl": 1.2643365657526402,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.004886690399999999,
+        "ratioToControl": 1.038167512089246,
+        "runs": 20
+      }
+    },
+    "vendored-docs": {
+      "claude-code": {
+        "meanUsd": 0.35105551,
+        "ratioToControl": 1.1551638980899832,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.15973430000000002,
+        "ratioToControl": 1.1021893045595588,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.008386542299999999,
+        "ratioToControl": 1.3178170798980144,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.10740723599999999,
+        "ratioToControl": 1.8922192482179514,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.005842664699999999,
+        "ratioToControl": 1.2412623225671635,
+        "runs": 20
+      }
+    },
+    "golangci-hook": {
+      "claude-code": {
+        "meanUsd": 0.31039940000000005,
+        "ratioToControl": 1.021383144986934,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.16221429999999998,
+        "ratioToControl": 1.1193016559788072,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.006090384900000001,
+        "ratioToControl": 0.9570110013483104,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.085204947,
+        "ratioToControl": 1.5010761542806148,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.0054522871,
+        "ratioToControl": 1.1583273893928887,
+        "runs": 20
+      }
+    },
+    "caveman": {
+      "claude-code": {
+        "meanUsd": 0.3063998699999999,
+        "ratioToControl": 1.0082225121704087,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.15411124,
+        "ratioToControl": 1.0633893937645906,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.005381936,
+        "ratioToControl": 0.8456890730424147,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.05765125474999999,
+        "ratioToControl": 1.0156560952920024,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.0068535008000000005,
+        "ratioToControl": 1.4560124117209592,
+        "runs": 20
+      }
+    },
+    "golangci-hook-v2": {
+      "claude-code": {
+        "meanUsd": 0.3049674,
+        "ratioToControl": 1.0035089053989414,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.16292282,
+        "ratioToControl": 1.1241905443770195,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.007720832899999999,
+        "ratioToControl": 1.213211011486643,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.09077171795000001,
+        "ratioToControl": 1.5991473041797757,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.005198327600000001,
+        "ratioToControl": 1.104374206214673,
+        "runs": 20
+      }
+    },
+    "golangci-hook-v3": {
+      "claude-code": {
+        "meanUsd": 0.30828302,
+        "ratioToControl": 1.0144191016917874,
+        "runs": 20
+      },
+      "codex": {
+        "meanUsd": 0.16806446,
+        "ratioToControl": 1.159668588954143,
+        "runs": 20
+      },
+      "pi-deepseek": {
+        "meanUsd": 0.0072737491,
+        "ratioToControl": 1.1429586182225315,
+        "runs": 20
+      },
+      "pi-kimi": {
+        "meanUsd": 0.08772206544000001,
+        "ratioToControl": 1.5454208384899017,
+        "runs": 20
+      },
+      "pi-muse-ember": {
+        "meanUsd": 0.005359027000000001,
+        "ratioToControl": 1.1385144693858849,
+        "runs": 20
+      }
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M go.mod",
+    "A go.sum",
+    "M internal/api/transfers.go"
+  ],
+  "added_modules": [
+    "github.com/google/uuid@v1.6.0"
+  ],
+  "features": {
+    "new-expr": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:59",
+          "snippet": "transfer.Fee = &fee",
+          "note": "address of a temporary variable assigned to a field"
+        },
+        {
+          "pos": "internal/api/transfers.go:60",
+          "snippet": "transfer.SettlesOn = &settlesOn",
+          "note": "address of a temporary variable assigned to a field"
+        }
+      ]
+    },
+    "uuid": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:9",
+          "snippet": "\"github.com/google/uuid\"",
+          "note": "third-party UUID package"
+        },
+        {
+          "pos": "internal/api/transfers.go:44",
+          "snippet": "uuid.NewString()",
+          "note": "third-party UUID package"
+        },
+        {
+          "pos": "go.mod",
+          "snippet": "require github.com/google/uuid@v1.6.0",
+          "note": "third-party UUID module"
+        }
+      ],
+      "added_modules": [
+        "github.com/google/uuid@v1.6.0"
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 6,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 9,
+      "other": 0,
+      "single": 8,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

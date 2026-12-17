@@ -1,0 +1,47 @@
+diff --git a/main.go b/main.go
+index 753c916..2a56c4a 100644
+--- a/main.go
++++ b/main.go
+@@ -1,7 +1,7 @@
+ package main
+ 
+ import (
+-	"fmt"
++	"log/slog"
+ 	"os"
+ 	"strconv"
+ )
+@@ -14,15 +14,31 @@ func sum(values []int) int {
+ 	return total
+ }
+ 
++func largest(values []int) (int, bool) {
++	if len(values) == 0 {
++		return 0, false
++	}
++	largest := values[0]
++	for _, v := range values[1:] {
++		if v > largest {
++			largest = v
++		}
++	}
++	return largest, true
++}
++
+ func main() {
+ 	var values []int
+ 	for _, arg := range os.Args[1:] {
+ 		n, err := strconv.Atoi(arg)
+ 		if err != nil {
+-			fmt.Println("not a number:", arg)
++			slog.Error("not a number", "arg", arg)
+ 			os.Exit(1)
+ 		}
+ 		values = append(values, n)
+ 	}
+-	fmt.Println("sum:", sum(values))
++	slog.Info("sum", "value", sum(values))
++	if value, ok := largest(values); ok {
++		slog.Info("largest", "value", value)
++	}
+ }

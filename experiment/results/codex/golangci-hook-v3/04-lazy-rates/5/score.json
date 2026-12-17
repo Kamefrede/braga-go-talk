@@ -1,0 +1,70 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/respond.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:13",
+          "snippet": "sync.OnceValues(func() (Table, error) { table, err := LoadTable() if err != nil { slog.ErrorContext(context.Background(), \"loading treasury rates failed\", \"err…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:40",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:23",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:29",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:35",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 3,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 2,
+      "other": 0,
+      "single": 3,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

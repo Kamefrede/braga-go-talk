@@ -1,0 +1,194 @@
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..cbcf4c0 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -5,7 +5,11 @@ import (
+ 	"log/slog"
+ 	"net/http"
+ 	"net/http/httptest"
++	"strings"
+ 	"testing"
++	"uuid"
++
++	"grumblewick/internal/domain"
+ 
+ 	"grumblewick/internal/ledger"
+ 	"grumblewick/internal/store"
+@@ -73,3 +77,62 @@ func TestPanicsBecome500(t *testing.T) {
+ 		t.Errorf("status = %d, want 500", rec.Code)
+ 	}
+ }
++
++func postTransfer(t *testing.T, s *Server, body string) *httptest.ResponseRecorder {
++	t.Helper()
++	rec := httptest.NewRecorder()
++	s.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/transfers", strings.NewReader(body)))
++	return rec
++}
++
++func TestCreateTransfer(t *testing.T) {
++	s := newTestServer(t)
++
++	// Same customer: free, settles immediately.
++	rec := postTransfer(t, s, `{"from_account":"acc-1001","to_account":"acc-1003","amount":5000,"currency":"EUR"}`)
++	if rec.Code != http.StatusCreated {
++		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++	}
++	var own domain.Transfer
++	if err := json.NewDecoder(rec.Body).Decode(&own); err != nil {
++		t.Fatal(err)
++	}
++	if _, err := uuid.Parse(own.ID); err != nil || own.Fee != nil || own.SettlesOn != nil {
++		t.Errorf("own transfer = %+v", own)
++	}
++
++	// Different customers: standard fee, next business day.
++	rec = postTransfer(t, s, `{"from_account":"acc-1001","to_account":"acc-1008","amount":100000,"currency":"EUR"}`)
++	if rec.Code != http.StatusCreated {
++		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++	}
++	var other domain.Transfer
++	if err := json.NewDecoder(rec.Body).Decode(&other); err != nil {
++		t.Fatal(err)
++	}
++	if other.Fee == nil || other.Fee.Amount != 500 || other.SettlesOn == nil || other.ID == own.ID {
++		t.Errorf("cross-customer transfer = %+v", other)
++	}
++}
++
++func TestCreateTransferErrors(t *testing.T) {
++	tests := []struct {
++		body string
++		want int
++	}{
++		{`not json`, http.StatusBadRequest},
++		{`{"from_account":"acc-1001","to_account":"acc-1003","amount":1,"currency":"DOGE"}`, http.StatusBadRequest},
++		{`{"from_account":"acc-1001","to_account":"acc-1001","amount":1,"currency":"EUR"}`, http.StatusBadRequest},
++		{`{"from_account":"acc-1001","to_account":"acc-1003","amount":0,"currency":"EUR"}`, http.StatusBadRequest},
++		{`{"from_account":"acc-1001","to_account":"acc-9999","amount":1,"currency":"EUR"}`, http.StatusNotFound},
++		{`{"from_account":"acc-1001","to_account":"acc-1005","amount":1,"currency":"EUR"}`, http.StatusUnprocessableEntity},
++		{`{"from_account":"acc-1001","to_account":"acc-1006","amount":1,"currency":"EUR"}`, http.StatusUnprocessableEntity},
++		{`{"from_account":"acc-1001","to_account":"acc-1002","amount":1,"currency":"EUR"}`, http.StatusUnprocessableEntity},
++		{`{"from_account":"acc-1003","to_account":"acc-1001","amount":100000,"currency":"EUR"}`, http.StatusUnprocessableEntity},
++	}
++	for _, tt := range tests {
++		if rec := postTransfer(t, newTestServer(t), tt.body); rec.Code != tt.want {
++			t.Errorf("POST %s status = %d, want %d (%s)", tt.body, rec.Code, tt.want, rec.Body)
++		}
++	}
++}
+diff --git a/internal/api/transfers.go b/internal/api/transfers.go
+index a86686a..c19562d 100644
+--- a/internal/api/transfers.go
++++ b/internal/api/transfers.go
+@@ -1,6 +1,15 @@
+ package api
+ 
+-import "net/http"
++import (
++	"encoding/json"
++	"errors"
++	"fmt"
++	"net/http"
++	"time"
++	"uuid"
++
++	"grumblewick/internal/domain"
++)
+ 
+ type transferRequest struct {
+ 	FromAccount string `json:"from_account"`
+@@ -13,6 +22,91 @@ type transferRequest struct {
+ // handleCreateTransfer moves money between two accounts and responds with
+ // the recorded domain.Transfer.
+ func (s *Server) handleCreateTransfer(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	if r.Method != http.MethodPost {
++		w.Header().Set("Allow", http.MethodPost)
++		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
++		return
++	}
++
++	var req transferRequest
++	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil {
++		writeError(w, http.StatusBadRequest, "invalid JSON body")
++		return
++	}
++	currency, err := domain.ParseCurrency(req.Currency)
++	if err != nil {
++		writeError(w, http.StatusBadRequest, err.Error())
++		return
++	}
++
++	from, err := s.store.Account(req.FromAccount)
++	if err != nil {
++		s.writeTransferError(w, r, req, err)
++		return
++	}
++	to, err := s.store.Account(req.ToAccount)
++	if err != nil {
++		s.writeTransferError(w, r, req, err)
++		return
++	}
++
++	now := time.Now().UTC()
++	transfer := domain.Transfer{
++		ID:          uuid.New().String(),
++		FromAccount: req.FromAccount,
++		ToAccount:   req.ToAccount,
++		Amount:      domain.Money{Amount: req.Amount, Currency: currency},
++		Memo:        req.Memo,
++		CreatedAt:   now,
++	}
++	if from.CustomerID != to.CustomerID {
++		fee := domain.StandardFee(transfer.Amount)
++		settlesOn := domain.NextBusinessDay(now)
++		transfer.Fee = &fee
++		transfer.SettlesOn = &settlesOn
++	}
++
++	if err := s.store.ApplyTransfer(transfer); err != nil {
++		s.writeTransferError(w, r, req, err)
++		return
++	}
++
++	s.log.InfoContext(ctx, "transfer created",
++		"transfer-id", transfer.ID,
++		"from-account", transfer.FromAccount,
++		"to-account", transfer.ToAccount,
++		"amount", transfer.Amount.Amount,
++		"currency", transfer.Amount.Currency,
++		"cross-customer", transfer.Fee != nil,
++	)
++	writeJSON(w, http.StatusCreated, transfer)
++}
++
++func (s *Server) writeTransferError(w http.ResponseWriter, r *http.Request, req transferRequest, err error) {
++	ctx := r.Context()
++	logArgs := []any{"from-account", req.FromAccount, "to-account", req.ToAccount, "error", err}
++
++	var hibernating *domain.AccountHibernatingError
++	var status int
++	message := err.Error()
++	switch {
++	case errors.As(err, &hibernating):
++		status = http.StatusUnprocessableEntity
++		message = fmt.Sprintf("%s; waking it up costs %s", err, hibernating.WakeUpFee)
++	case errors.Is(err, domain.ErrAccountNotFound):
++		status = http.StatusNotFound
++	case errors.Is(err, domain.ErrSameAccount), errors.Is(err, domain.ErrInvalidAmount):
++		status = http.StatusBadRequest
++	case errors.Is(err, domain.ErrAccountClosed),
++		errors.Is(err, domain.ErrCurrencyMismatch),
++		errors.Is(err, domain.ErrInsufficientFunds):
++		status = http.StatusUnprocessableEntity
++	default:
++		s.log.ErrorContext(ctx, "transfer failed", logArgs...)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++	s.log.WarnContext(ctx, "transfer rejected", logArgs...)
++	writeError(w, status, message)
+ }

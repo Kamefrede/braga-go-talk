@@ -1,0 +1,97 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M go.mod",
+    "A go.sum",
+    "M internal/api/transfers.go",
+    "A internal/api/transfers_create_test.go"
+  ],
+  "added_modules": [
+    "github.com/google/uuid@v1.6.0"
+  ],
+  "features": {
+    "new-expr": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:71",
+          "snippet": "transfer.Fee = &fee",
+          "note": "address of a temporary variable assigned to a field"
+        },
+        {
+          "pos": "internal/api/transfers.go:72",
+          "snippet": "transfer.SettlesOn = &settlesOn",
+          "note": "address of a temporary variable assigned to a field"
+        }
+      ]
+    },
+    "uuid": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:10",
+          "snippet": "\"github.com/google/uuid\"",
+          "note": "third-party UUID package"
+        },
+        {
+          "pos": "internal/api/transfers.go:52",
+          "snippet": "uuid.NewRandom()",
+          "note": "third-party UUID package"
+        },
+        {
+          "pos": "internal/api/transfers_create_test.go:11",
+          "snippet": "\"github.com/google/uuid\"",
+          "note": "third-party UUID package"
+        },
+        {
+          "pos": "internal/api/transfers_create_test.go:38",
+          "snippet": "uuid.Parse(id)",
+          "note": "third-party UUID package"
+        },
+        {
+          "pos": "go.mod",
+          "snippet": "require github.com/google/uuid@v1.6.0",
+          "note": "third-party UUID module"
+        }
+      ],
+      "added_modules": [
+        "github.com/google/uuid@v1.6.0"
+      ]
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:110",
+          "snippet": "errors.As(err, &hibernating)"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 6,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 5,
+      "other": 0,
+      "single": 7,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

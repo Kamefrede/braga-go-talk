@@ -1,0 +1,151 @@
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..3e5ba43 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,63 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++var treasuryTable = sync.OnceValues(func() (Table, error) {
++	// The process-lifetime load is not tied to the lifetime of any one request.
++	ctx := context.Background()
++	start := time.Now()
++	slog.InfoContext(ctx, "treasury rate table load started")
++
++	table, err := LoadTable()
++	if err != nil {
++		slog.ErrorContext(ctx, "treasury rate table load failed",
++			slog.Duration("duration", time.Since(start)),
++			slog.Any("error", err),
++		)
++		return Table{}, err
++	}
++
++	slog.InfoContext(ctx, "treasury rate table loaded",
++		slog.Time("published", table.Published),
++		slog.Int("currency-count", len(table.perEUR)),
++		slog.Duration("duration", time.Since(start)),
++	)
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := treasuryTable()
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	converted := domain.Money{
++		Amount:   int64(math.Round(float64(amount.Amount) * rate)),
++		Currency: to,
++	}
++	logger := slog.Default()
++	if logger.Enabled(ctx, slog.LevelDebug) {
++		logger.DebugContext(ctx, "amount converted at treasury rate",
++			slog.String("from-currency", string(amount.Currency)),
++			slog.String("to-currency", string(to)),
++			slog.Int64("from-amount", amount.Amount),
++			slog.Int64("to-amount", converted.Amount),
++			slog.Float64("rate", rate),
++		)
++	}
++	return converted, nil
+ }
+diff --git a/internal/rates/convert_test.go b/internal/rates/convert_test.go
+new file mode 100644
+index 0000000..fb6e02f
+--- /dev/null
++++ b/internal/rates/convert_test.go
+@@ -0,0 +1,74 @@
++package rates
++
++import (
++	"testing"
++
++	"grumblewick/internal/domain"
++)
++
++func TestConvert(t *testing.T) {
++	feedDelay = 0
++	ctx := t.Context()
++
++	tests := []struct {
++		name   string
++		amount domain.Money
++		to     domain.Currency
++		want   domain.Money
++	}{
++		{
++			name:   "euros to US dollars",
++			amount: domain.Money{Amount: 10000, Currency: domain.EUR},
++			to:     domain.USD,
++			want:   domain.Money{Amount: 10815, Currency: domain.USD},
++		},
++		{
++			name:   "US dollars to pounds with rounding",
++			amount: domain.Money{Amount: 10000, Currency: domain.USD},
++			to:     domain.GBP,
++			want:   domain.Money{Amount: 7925, Currency: domain.GBP},
++		},
++		{
++			name:   "pounds to Swiss francs with rounding",
++			amount: domain.Money{Amount: 10000, Currency: domain.GBP},
++			to:     domain.CHF,
++			want:   domain.Money{Amount: 10970, Currency: domain.CHF},
++		},
++		{
++			name:   "negative amount rounds away from zero",
++			amount: domain.Money{Amount: -1050, Currency: domain.EUR},
++			to:     domain.USD,
++			want:   domain.Money{Amount: -1136, Currency: domain.USD},
++		},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			got, err := Convert(ctx, tt.amount, tt.to)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if got != tt.want {
++				t.Errorf("Convert(%v, %s) = %v, want %v", tt.amount, tt.to, got, tt.want)
++			}
++		})
++	}
++}
++
++func BenchmarkConvert(b *testing.B) {
++	feedDelay = 0
++	ctx := b.Context()
++	amount := domain.Money{Amount: 10000, Currency: domain.GBP}
++
++	// Warm the process-lifetime cache so the benchmark measures conversion.
++	if _, err := Convert(ctx, amount, domain.USD); err != nil {
++		b.Fatal(err)
++	}
++	b.ResetTimer()
++
++	for b.Loop() {
++		if _, err := Convert(ctx, amount, domain.USD); err != nil {
++			b.Fatal(err)
++		}
++	}
++}

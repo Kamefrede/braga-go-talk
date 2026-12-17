@@ -1,0 +1,106 @@
+@import 'tailwindcss' important;
+
+@theme {
+  --color-neutral-50: #020204;
+  --color-neutral-100: #030507;
+  --color-neutral-200: #05070b;
+  --color-neutral-300: #080b12;
+  --color-neutral-400: #283958;
+  --color-neutral-500: #446397;
+  --color-neutral-600: #7994c3;
+  --color-neutral-700: #bccae1;
+  --color-neutral-800: #dfe6f1;
+  --color-neutral-900: #f0f3f8;
+  --color-neutral-950: #f8f9fc;
+  --color-primary-50: #022301;
+  --color-primary-100: #054a02;
+  --color-primary-200: #099405;
+  --color-primary-300: #0eda07;
+  --color-primary-400: #3bf934;
+  --color-primary-500: #099405;
+  --color-primary-600: #0eda07;
+  --color-primary-700: #054a02;
+  --color-primary-800: #099405;
+  --color-primary-900: #e7fee6;
+  --color-primary-950: #f1fff0;
+  --color-secondary-50: #041513;
+  --color-secondary-100: #092a25;
+  --color-secondary-200: #11554b;
+  --color-secondary-300: #1a7f70;
+  --color-secondary-400: #23a995;
+  --color-secondary-500: #1a7f70;
+  --color-secondary-600: #23a995;
+  --color-secondary-700: #11554b;
+  --color-secondary-800: #092a25;
+  --color-secondary-900: #d5f6f1;
+  --color-secondary-950: #eafbf8;
+  --color-accent-50: #241200;
+  --color-accent-100: #472500;
+  --color-accent-200: #8f4a00;
+  --color-accent-300: #db7100;
+  --color-accent-400: #ff9524;
+  --color-accent-500: #db7100;
+  --color-accent-600: #ff9524;
+  --color-accent-700: #8f4a00;
+  --color-accent-800: #472500;
+  --color-accent-900: #fff0e0;
+  --color-accent-950: #fff8f0;
+  --color-temporalp-50: #edeefd;
+  --color-temporalp-100: #dbdcfa;
+  --color-temporalp-200: #b2b5f5;
+  --color-temporalp-300: #8e93f1;
+  --color-temporalp-400: #6a70ec;
+  --color-temporalp-500: #444ce7;
+  --color-temporalp-600: #1b24d4;
+  --color-temporalp-700: #141b9e;
+  --color-temporalp-800: #0d1268;
+  --color-temporalp-900: #070936;
+  --color-temporalp-950: #03051b;
+  --color-temporals-50: #0f1a24;
+  --color-temporals-100: #1f3347;
+  --color-temporals-200: #3c638b;
+  --color-temporals-300: #6d96c0;
+  --color-temporals-400: #b0c7dd;
+  --color-temporals-500: #3c638b;
+  --color-temporals-600: #6d96c0;
+  --color-temporals-700: #f8fafc;
+  --color-temporals-800: #fbfcfd;
+  --color-temporals-900: #ffffff;
+  --color-temporals-950: #ffffff;
+}
+
+#app {
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  height: 100vh;
+
+  background: #ffffff;
+}
+
+li::marker {
+  color: var(--color-temporalp-500);
+  font-size: 1.2em;
+}
+
+ul > li::marker {
+  content: '• ';
+}
+
+ul > li > ul > li::marker {
+  color: var(--color-accent-400);
+  content: '→ ';
+}
+
+ul > li {
+  color: var(--color-neutral-100);
+}
+
+ul > li > ul > li {
+  color: var(--color-neutral-200);
+}
+
+.code-wrapper {
+  max-height: 480px;
+  font-size: 0.55em !important;
+}

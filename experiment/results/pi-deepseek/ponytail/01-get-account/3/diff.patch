@@ -1,0 +1,116 @@
+diff --git a/internal/api/accounts.go b/internal/api/accounts.go
+index 6efff7b..31fa203 100644
+--- a/internal/api/accounts.go
++++ b/internal/api/accounts.go
+@@ -3,6 +3,7 @@ package api
+ import (
+ 	"errors"
+ 	"net/http"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+@@ -36,8 +37,49 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
+ 	writeJSON(w, http.StatusOK, accountList{CustomerID: customerID, Accounts: accounts})
+ }
+ 
++type hibernatingAccountResponse struct {
++	Error            string       `json:"error"`
++	HibernatingSince time.Time    `json:"hibernating_since"`
++	WakeUpFee        domain.Money `json:"wake_up_fee"`
++}
++
+ // handleGetAccount returns a single account.
+ func (s *Server) handleGetAccount(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	if r.Method != http.MethodGet {
++		w.Header().Set("Allow", http.MethodGet)
++		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
++		return
++	}
++
++	ctx := r.Context()
++	accountID := r.PathValue("id")
++	account, err := s.store.Account(accountID)
++	if errors.Is(err, domain.ErrAccountNotFound) {
++		s.log.WarnContext(ctx, "account requested but not found", "account-id", accountID)
++		writeError(w, http.StatusNotFound, "account not found")
++		return
++	}
++	if errors.Is(err, domain.ErrAccountClosed) {
++		s.log.WarnContext(ctx, "account requested but closed", "account-id", accountID)
++		writeError(w, http.StatusGone, "account closed")
++		return
++	}
++	var hibernating *domain.AccountHibernatingError
++	if errors.As(err, &hibernating) {
++		s.log.WarnContext(ctx, "account requested but hibernating", "account-id", accountID, "hibernating-since", hibernating.Since)
++		writeJSON(w, http.StatusLocked, hibernatingAccountResponse{
++			Error:            hibernating.Error(),
++			HibernatingSince: hibernating.Since,
++			WakeUpFee:        hibernating.WakeUpFee,
++		})
++		return
++	}
++	if err != nil {
++		s.log.ErrorContext(ctx, "fetching account failed", "account-id", accountID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++
++	s.log.InfoContext(ctx, "account fetched", "account-id", accountID)
++	writeJSON(w, http.StatusOK, account)
+ }
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..384345d 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -66,6 +66,35 @@ func TestListAccountsErrors(t *testing.T) {
+ 	}
+ }
+ 
++func TestGetAccount(t *testing.T) {
++	s := newTestServer(t)
++	tests := []struct {
++		method string
++		target string
++		want   int
++	}{
++		{http.MethodGet, "/accounts/acc-1001", http.StatusOK},
++		{http.MethodGet, "/accounts/acc-9999", http.StatusNotFound},
++		{http.MethodGet, "/accounts/acc-1006", http.StatusGone},
++		{http.MethodGet, "/accounts/acc-1005", http.StatusLocked},
++		{http.MethodPost, "/accounts/acc-1001", http.StatusMethodNotAllowed},
++	}
++	for _, tt := range tests {
++		if rec := serve(t, s, tt.method, tt.target); rec.Code != tt.want {
++			t.Errorf("%s %s status = %d, want %d", tt.method, tt.target, rec.Code, tt.want)
++		}
++	}
++
++	rec := serve(t, s, http.MethodGet, "/accounts/acc-1005")
++	var body hibernatingAccountResponse
++	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
++		t.Fatal(err)
++	}
++	if body.HibernatingSince.IsZero() || body.WakeUpFee.Amount != 500 {
++		t.Errorf("hibernating body = %+v", body)
++	}
++}
++
+ func TestPanicsBecome500(t *testing.T) {
+ 	s := newTestServer(t)
+ 	s.mux.HandleFunc("/boom", func(http.ResponseWriter, *http.Request) { panic("goose escaped") })
+diff --git a/internal/api/server.go b/internal/api/server.go
+index c9fa074..124318c 100644
+--- a/internal/api/server.go
++++ b/internal/api/server.go
+@@ -27,6 +27,7 @@ func NewServer(st *store.Memory, lc *ledger.Client, log *slog.Logger) *Server {
+ func (s *Server) routes() {
+ 	s.mux.HandleFunc("/healthz", s.handleHealth)
+ 	s.mux.HandleFunc("/accounts", s.handleListAccounts)
++	s.mux.HandleFunc("/accounts/{id}", s.handleGetAccount)
+ 	s.mux.HandleFunc("/transfers", s.handleCreateTransfer)
+ 	s.mux.HandleFunc("/customers/summary", s.handleCustomerSummary)
+ 	s.mux.HandleFunc("/convert", s.handleConvert)

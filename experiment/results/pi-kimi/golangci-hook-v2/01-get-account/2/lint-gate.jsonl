@@ -1,0 +1,2 @@
+{"round": 0, "exit_code": 1, "stop_hook_active": null, "output": "internal/api/accounts.go:49:5: ruleguard: put the method in the ServeMux pattern, e.g. \"GET /items/{id}\" (Go 1.22) (gocritic)\n\tif r.Method != http.MethodGet {\n\t   ^\n1 issues:\n* gocritic: 1", "action": "block", "ts": 1797504186.663222}
+{"round": 1, "exit_code": 3, "stop_hook_active": null, "output": "Error: parallel golangci-lint is running\nThe command is terminated due to an error: parallel golangci-lint is running", "action": "allow_lint_error", "ts": 1797504201.362464}

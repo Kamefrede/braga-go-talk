@@ -1,0 +1,134 @@
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..f9e99fb 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -73,3 +73,30 @@ func TestPanicsBecome500(t *testing.T) {
+ 		t.Errorf("status = %d, want 500", rec.Code)
+ 	}
+ }
++
++func TestCustomerSummary(t *testing.T) {
++	s := newTestServer(t)
++	for target, want := range map[string]int{
++		"/customers/summary":                     http.StatusBadRequest,
++		"/customers/summary?customer_id=cus-404": http.StatusNotFound,
++		"/customers/summary?customer_id=cus-001": http.StatusOK,
++	} {
++		rec := serve(t, s, http.MethodGet, target)
++		if rec.Code != want {
++			t.Fatalf("%s: status = %d, want %d", target, rec.Code, want)
++		}
++		if want != http.StatusOK {
++			continue
++		}
++		var body customerSummary
++		if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
++			t.Fatal(err)
++		}
++		if body.CustomerID != "cus-001" || body.Name != "Mildred Puddle" || len(body.Balances) != 3 ||
++			body.Balances[0].Currency != "EUR" || body.Balances[0].Amount != 133910 ||
++			body.Balances[1].Currency != "GBP" || body.Balances[1].Amount != 43075 ||
++			body.Balances[2].Currency != "USD" || body.Balances[2].Amount != 64000 {
++			t.Errorf("summary = %+v", body)
++		}
++	}
++}
+diff --git a/internal/api/customers.go b/internal/api/customers.go
+index 141d09b..a874548 100644
+--- a/internal/api/customers.go
++++ b/internal/api/customers.go
+@@ -1,9 +1,91 @@
+ package api
+ 
+-import "net/http"
++import (
++	"context"
++	"errors"
++	"maps"
++	"net/http"
++	"slices"
++	"sync"
++
++	"grumblewick/internal/domain"
++)
++
++type customerSummary struct {
++	CustomerID string         `json:"customer_id"`
++	Name       string         `json:"name"`
++	Balances   []domain.Money `json:"balances"`
++}
+ 
+ // handleCustomerSummary reports a customer's total balance per currency.
+ func (s *Server) handleCustomerSummary(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	id := r.URL.Query().Get("customer_id")
++	if id == "" {
++		writeError(w, http.StatusBadRequest, "customer_id is required")
++		return
++	}
++	log := s.log.With("customer-id", id)
++	customer, err := s.store.Customer(id)
++	if errors.Is(err, domain.ErrCustomerNotFound) {
++		log.WarnContext(ctx, "summary requested for unknown customer")
++		writeError(w, http.StatusNotFound, "customer not found")
++		return
++	}
++	if err != nil {
++		log.ErrorContext(ctx, "customer lookup failed", "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++	accounts, err := s.store.AccountsByCustomer(id)
++	if err != nil {
++		log.ErrorContext(ctx, "listing accounts failed", "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++	balances, err := s.totalBalances(ctx, accounts)
++	if err != nil {
++		log.ErrorContext(ctx, "fetching ledger balances failed", "error", err)
++		writeError(w, http.StatusBadGateway, "ledger unavailable")
++		return
++	}
++	log.InfoContext(ctx, "customer summary generated", "account-count", len(accounts), "currency-count", len(balances))
++	writeJSON(w, http.StatusOK, customerSummary{CustomerID: customer.ID, Name: customer.Name, Balances: balances})
++}
++
++func (s *Server) totalBalances(ctx context.Context, accounts []domain.Account) ([]domain.Money, error) {
++	ctx, cancel := context.WithCancelCause(ctx)
++	defer cancel(nil)
++
++	// Bound concurrent ledger calls per request, even for large customers.
++	const maxWorkers = 16
++	workers := min(maxWorkers, len(accounts))
++	balances := make([]domain.Money, len(accounts))
++	var wg sync.WaitGroup
++	for start := range workers {
++		wg.Go(func() {
++			for i := start; i < len(accounts) && ctx.Err() == nil; i += workers {
++				balance, err := s.ledger.Balance(ctx, accounts[i].ID)
++				if err != nil {
++					cancel(err)
++					return
++				}
++				balances[i] = balance
++			}
++		})
++	}
++	wg.Wait()
++	if err := context.Cause(ctx); err != nil {
++		return nil, err
++	}
++
++	totals := make(map[domain.Currency]int64)
++	for _, balance := range balances {
++		totals[balance.Currency] += balance.Amount
++	}
++	result := make([]domain.Money, 0, len(totals))
++	for _, currency := range slices.Sorted(maps.Keys(totals)) {
++		result = append(result, domain.Money{Currency: currency, Amount: totals[currency]})
++	}
++	return result, nil
+ }

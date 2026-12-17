@@ -1,0 +1,8 @@
+$ codex plugin marketplace add /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/alr5zq48z/tools/ponytail
+Added marketplace `ponytail` from /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/alr5zq48z/tools/ponytail.
+Installed marketplace root: /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/alr5zq48z/tools/ponytail
+
+$ codex plugin add ponytail@ponytail
+Added plugin `ponytail` from marketplace `ponytail`.
+Installed plugin root: /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/alr5zq48z/codex-home/plugins/cache/ponytail/ponytail/5.4.0
+

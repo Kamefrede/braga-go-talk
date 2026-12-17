@@ -1,0 +1,11 @@
+golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: "h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=") on (unknown)
+small: caught 2/2, false positives 0, median 0.599s (cold 0.454s), missed: 
+  one-line config, default output limits: caught 2/2, other sloglint findings 1
+medium: caught 5/5, false positives 0, median 0.361s (cold 0.424s), missed: 
+  one-line config, default output limits: caught 3/5, other sloglint findings 1
+large: caught 9/9, false positives 0, median 0.4365s (cold 0.486s), missed: 
+  one-line config, default output limits: caught 3/9, other sloglint findings 1
+app/app.go:12:34: keys should be written in kebab-case (sloglint)
+app/app.go:16:23: keys should be written in kebab-case (sloglint)
+2 issues:
+* sloglint: 2

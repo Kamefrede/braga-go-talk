@@ -1,0 +1,47 @@
+{
+  "reviewer": "sloglint",
+  "size": "small",
+  "findings": [
+    {
+      "file": "payments/service.go",
+      "line": 102,
+      "text": "keys should be written in kebab-case"
+    },
+    {
+      "file": "payments/service.go",
+      "line": 114,
+      "text": "keys should be written in kebab-case"
+    }
+  ],
+  "other_rule_findings": [
+    {
+      "file": "payments/service.go",
+      "line": 78,
+      "text": "key-value pairs and attributes should not be mixed"
+    }
+  ],
+  "seconds_runs": [
+    0.543,
+    0.548,
+    0.5,
+    0.696,
+    1.19,
+    0.595,
+    0.603,
+    0.466,
+    0.841,
+    0.607
+  ],
+  "seconds_median": 0.599,
+  "cost_usd": 0.0,
+  "total": 2,
+  "caught": 2,
+  "caught_keys": [
+    "paymentID",
+    "merchant_id"
+  ],
+  "missed": [],
+  "false_positives": [],
+  "duplicates": 0,
+  "seconds_cold_first_run": 0.454
+}

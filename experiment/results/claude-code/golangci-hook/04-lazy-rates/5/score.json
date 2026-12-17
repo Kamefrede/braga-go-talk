@@ -1,0 +1,94 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:17",
+          "snippet": "sync.OnceValues(func() (Table, error) { // The load is shared by every caller, so it doesn't belong to any one // request's context. ctx := context.Background(…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:83",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:29",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:43",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:53",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:66",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:79",
+          "snippet": "b.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:84",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "waitgroup-go": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:65",
+          "snippet": "wg.Go(func() { got, err := Convert(t.Context(), domain.Money{Amount: 10000, Currency: domain.EUR}, domain.USD) if err != nil || got.Amount != 10815 { t.Errorf(…"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 3,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 4,
+      "other": 0,
+      "single": 5,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

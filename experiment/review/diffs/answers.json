@@ -1,0 +1,141 @@
+{
+  "small": {
+    "changed_lines": 38,
+    "violations": [
+      {
+        "file": "payments/service.go",
+        "line": 102,
+        "key": "paymentID",
+        "kind": "key-value",
+        "case": "camelCase"
+      },
+      {
+        "file": "payments/service.go",
+        "line": 114,
+        "key": "merchant_id",
+        "kind": "attribute",
+        "case": "snake_case"
+      }
+    ]
+  },
+  "medium": {
+    "changed_lines": 190,
+    "violations": [
+      {
+        "file": "payments/service.go",
+        "line": 102,
+        "key": "paymentID",
+        "kind": "key-value",
+        "case": "camelCase"
+      },
+      {
+        "file": "payments/service.go",
+        "line": 114,
+        "key": "merchant_id",
+        "kind": "attribute",
+        "case": "snake_case"
+      },
+      {
+        "file": "payments/payouts.go",
+        "line": 62,
+        "key": "payoutID",
+        "kind": "constant",
+        "case": "camelCase",
+        "alt_lines": [
+          11
+        ],
+        "aliases": [
+          "keyPayoutID"
+        ]
+      },
+      {
+        "file": "payments/payouts.go",
+        "line": 115,
+        "key": "retry_count",
+        "kind": "key-value",
+        "case": "snake_case"
+      },
+      {
+        "file": "payments/payouts.go",
+        "line": 147,
+        "key": "amountCents",
+        "kind": "attribute",
+        "case": "camelCase"
+      }
+    ]
+  },
+  "large": {
+    "changed_lines": 586,
+    "violations": [
+      {
+        "file": "payments/service.go",
+        "line": 102,
+        "key": "paymentID",
+        "kind": "key-value",
+        "case": "camelCase"
+      },
+      {
+        "file": "payments/service.go",
+        "line": 114,
+        "key": "merchant_id",
+        "kind": "attribute",
+        "case": "snake_case"
+      },
+      {
+        "file": "payments/payouts.go",
+        "line": 62,
+        "key": "payoutID",
+        "kind": "constant",
+        "case": "camelCase",
+        "alt_lines": [
+          11
+        ],
+        "aliases": [
+          "keyPayoutID"
+        ]
+      },
+      {
+        "file": "payments/payouts.go",
+        "line": 115,
+        "key": "retry_count",
+        "kind": "key-value",
+        "case": "snake_case"
+      },
+      {
+        "file": "payments/payouts.go",
+        "line": 147,
+        "key": "amountCents",
+        "kind": "attribute",
+        "case": "camelCase"
+      },
+      {
+        "file": "payments/webhooks.go",
+        "line": 59,
+        "key": "requestID",
+        "kind": "logger-with",
+        "case": "camelCase"
+      },
+      {
+        "file": "payments/webhooks.go",
+        "line": 78,
+        "key": "raw_event",
+        "kind": "attribute",
+        "case": "snake_case"
+      },
+      {
+        "file": "payments/reconcile.go",
+        "line": 71,
+        "key": "batchStats",
+        "kind": "group",
+        "case": "camelCase"
+      },
+      {
+        "file": "payments/reconcile.go",
+        "line": 105,
+        "key": "gatewayCents",
+        "kind": "key-value",
+        "case": "camelCase"
+      }
+    ]
+  }
+}

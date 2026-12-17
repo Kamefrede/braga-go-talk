@@ -1,0 +1,36 @@
+{
+  "reviewer": "pi+kimi-k3.1-pro",
+  "size": "small",
+  "seconds": 2.838,
+  "tokens": {
+    "input": 5832,
+    "output": 271,
+    "cache_read": 2816,
+    "cache_write": 0,
+    "cost_usd": 0.004183391999999999
+  },
+  "cost_usd": 0.004183391999999999,
+  "error": null,
+  "answer_text": "payments/service.go:102: paymentID\npayments/service.go:114: merchant_id",
+  "findings": [
+    {
+      "file": "payments/service.go",
+      "line": 102,
+      "key": "paymentID"
+    },
+    {
+      "file": "payments/service.go",
+      "line": 114,
+      "key": "merchant_id"
+    }
+  ],
+  "total": 2,
+  "caught": 2,
+  "caught_keys": [
+    "paymentID",
+    "merchant_id"
+  ],
+  "missed": [],
+  "false_positives": [],
+  "duplicates": 0
+}

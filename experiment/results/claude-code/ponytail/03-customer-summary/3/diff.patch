@@ -1,0 +1,128 @@
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..2f4f2dc 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -2,6 +2,7 @@ package api
+ 
+ import (
+ 	"encoding/json"
++	"fmt"
+ 	"log/slog"
+ 	"net/http"
+ 	"net/http/httptest"
+@@ -73,3 +74,26 @@ func TestPanicsBecome500(t *testing.T) {
+ 		t.Errorf("status = %d, want 500", rec.Code)
+ 	}
+ }
++
++func TestCustomerSummary(t *testing.T) {
++	rec := serve(t, newTestServer(t), http.MethodGet, "/customers/summary?customer_id=cus-001")
++	if rec.Code != http.StatusOK {
++		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++	}
++	var body customerSummary
++	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
++		t.Fatal(err)
++	}
++	want := `{cus-001 Mildred Puddle [1339.10 EUR 430.75 GBP 640.00 USD]}`
++	if got := fmt.Sprint(body); got != want {
++		t.Errorf("summary = %s, want %s", got, want)
++	}
++	for target, code := range map[string]int{
++		"/customers/summary":                     http.StatusBadRequest,
++		"/customers/summary?customer_id=cus-404": http.StatusNotFound,
++	} {
++		if rec := serve(t, newTestServer(t), http.MethodGet, target); rec.Code != code {
++			t.Errorf("GET %s status = %d, want %d", target, rec.Code, code)
++		}
++	}
++}
+diff --git a/internal/api/customers.go b/internal/api/customers.go
+index 141d09b..57c1d77 100644
+--- a/internal/api/customers.go
++++ b/internal/api/customers.go
+@@ -1,9 +1,81 @@
+ package api
+ 
+-import "net/http"
++import (
++	"cmp"
++	"context"
++	"errors"
++	"net/http"
++	"slices"
++	"sync"
++
++	"grumblewick/internal/domain"
++)
++
++type customerSummary struct {
++	CustomerID string         `json:"customer_id"`
++	Name       string         `json:"name"`
++	Balances   []domain.Money `json:"balances"`
++}
+ 
+ // handleCustomerSummary reports a customer's total balance per currency.
+ func (s *Server) handleCustomerSummary(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	customerID := r.URL.Query().Get("customer_id")
++	if customerID == "" {
++		writeError(w, http.StatusBadRequest, "customer_id is required")
++		return
++	}
++
++	customer, err := s.store.Customer(customerID)
++	if errors.Is(err, domain.ErrCustomerNotFound) {
++		s.log.WarnContext(ctx, "summary requested for unknown customer", "customer-id", customerID)
++		writeError(w, http.StatusNotFound, "customer not found")
++		return
++	}
++	if err != nil {
++		s.log.ErrorContext(ctx, "loading customer failed", "customer-id", customerID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++	accounts, err := s.store.AccountsByCustomer(customerID)
++	if err != nil {
++		s.log.ErrorContext(ctx, "listing accounts failed", "customer-id", customerID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++
++	// Fetch every balance concurrently; the first failure cancels the rest.
++	ctx, cancel := context.WithCancel(ctx)
++	defer cancel()
++	balances := make([]domain.Money, len(accounts))
++	errs := make([]error, len(accounts))
++	var wg sync.WaitGroup
++	for i, a := range accounts {
++		wg.Go(func() {
++			balances[i], errs[i] = s.ledger.Balance(ctx, a.ID)
++			if errs[i] != nil {
++				cancel()
++			}
++		})
++	}
++	wg.Wait()
++	if err := errors.Join(errs...); err != nil {
++		s.log.ErrorContext(ctx, "fetching ledger balances failed", "customer-id", customerID, "error", err)
++		writeError(w, http.StatusServiceUnavailable, "ledger unavailable")
++		return
++	}
++
++	totals := map[domain.Currency]int64{}
++	for _, b := range balances {
++		totals[b.Currency] += b.Amount
++	}
++	summary := customerSummary{CustomerID: customer.ID, Name: customer.Name, Balances: []domain.Money{}}
++	for currency, amount := range totals {
++		summary.Balances = append(summary.Balances, domain.Money{Amount: amount, Currency: currency})
++	}
++	slices.SortFunc(summary.Balances, func(a, b domain.Money) int { return cmp.Compare(a.Currency, b.Currency) })
++
++	s.log.InfoContext(ctx, "customer summary served", "customer-id", customerID,
++		"account-count", len(accounts), "currency-count", len(summary.Balances))
++	writeJSON(w, http.StatusOK, summary)
+ }

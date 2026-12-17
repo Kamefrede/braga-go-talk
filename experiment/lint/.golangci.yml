@@ -1,0 +1,50 @@
+version: "2"
+
+run:
+  allow-parallel-runners: true  # the default lock fails a second golangci-lint started at the same moment
+
+linters:
+  default: none
+  enable:
+    - modernize   # waitgroupgo, errorsastype, newexpr, testingcontext, ...
+    - usetesting  # context.Background/TODO in tests -> t.Context()
+    - revive      # use-waitgroup-go (the wg.Add(len(xs)) form)
+    - sloglint    # house style: context variants, kebab-case keys
+    - depguard    # third-party UUID modules
+    - gocritic    # runs the ruleguard rules in gorules/
+  settings:
+    usetesting:
+      context-background: true
+      context-todo: true
+      os-create-temp: false  # on by default; off-topic for this config
+      os-mkdir-temp: false   # on by default; flags os.MkdirTemp(t.TempDir(), ...) too
+      os-setenv: false       # on by default; off-topic for this config
+    revive:
+      rules:
+        - name: use-waitgroup-go
+    sloglint:
+      context: all
+      key-naming-case: kebab
+    depguard:
+      rules:
+        uuid:
+          deny:
+            - pkg: github.com/google/uuid
+              desc: use the standard library uuid package (Go 1.27)
+            - pkg: github.com/gofrs/uuid
+              desc: use the standard library uuid package (Go 1.27)
+            - pkg: github.com/satori/go.uuid
+              desc: use the standard library uuid package (Go 1.27)
+    gocritic:
+      disable-all: true
+      enabled-checks:
+        - ruleguard
+      settings:
+        ruleguard:
+          rules: ${config-path}/gorules/*.go
+          failOn: all
+
+issues:
+  uniq-by-line: false      # default true hides a second finding on the same line
+  max-issues-per-linter: 0
+  max-same-issues: 0       # default 3 hides repeats of the same message

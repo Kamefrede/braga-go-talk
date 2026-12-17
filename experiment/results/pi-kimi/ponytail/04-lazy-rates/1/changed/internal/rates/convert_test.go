@@ -1,0 +1,45 @@
+package rates
+
+import (
+	"context"
+	"testing"
+
+	"grumblewick/internal/domain"
+)
+
+func TestConvert(t *testing.T) {
+	feedDelay = 0
+	tests := []struct {
+		name   string
+		amount domain.Money
+		to     domain.Currency
+		want   domain.Money
+	}{
+		{"same currency", domain.Money{Amount: 12345, Currency: domain.EUR}, domain.EUR, domain.Money{Amount: 12345, Currency: domain.EUR}},
+		{"euros to dollars", domain.Money{Amount: 10000, Currency: domain.EUR}, domain.USD, domain.Money{Amount: 10815, Currency: domain.USD}},
+		{"pounds to dollars", domain.Money{Amount: 10000, Currency: domain.GBP}, domain.USD, domain.Money{Amount: 12618, Currency: domain.USD}},
+		{"dollars to pounds", domain.Money{Amount: 10000, Currency: domain.USD}, domain.GBP, domain.Money{Amount: 7925, Currency: domain.GBP}},
+		{"rounds to nearest minor unit", domain.Money{Amount: 1, Currency: domain.EUR}, domain.GBP, domain.Money{Amount: 1, Currency: domain.GBP}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Convert(context.Background(), tt.amount, tt.to)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("Convert(%v, %s) = %v, want %v", tt.amount, tt.to, got, tt.want)
+			}
+		})
+	}
+}
+
+func BenchmarkConvert(b *testing.B) {
+	ctx := context.Background()
+	amount := domain.Money{Amount: 10000, Currency: domain.GBP}
+	for b.Loop() {
+		if _, err := Convert(ctx, amount, domain.USD); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

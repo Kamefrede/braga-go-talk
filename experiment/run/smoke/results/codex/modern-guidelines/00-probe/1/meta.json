@@ -1,0 +1,79 @@
+{
+  "cell": "codex",
+  "condition": "modern-guidelines",
+  "task": "00-probe",
+  "run": 1,
+  "harness_versions": {
+    "go": "go version go1.27.5 darwin/arm64",
+    "golangci-lint": "golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: \"h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=\") on (unknown)",
+    "claude-code": "2.1.345 (Claude Code)",
+    "codex": "codex-cli 0.148.0",
+    "pi": "1.8.0"
+  },
+  "started_at": "2026-12-16T19:54:26+0000",
+  "model": "gpt-5.6-luna",
+  "hook_mechanism": null,
+  "overlay_files": [],
+  "base_commit": "3aac4a8952892e6973308e7acbee79d7f3adcd89",
+  "command": [
+    "/Users/user/.local/bin/codex",
+    "exec",
+    "--json",
+    "--dangerously-bypass-approvals-and-sandbox",
+    "--skip-git-repo-check",
+    "-C",
+    "/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/w3b3wgf2v/toy",
+    "-m",
+    "gpt-5.6-luna",
+    "Do not change any files. Reply with a bullet list naming every instruction source you were given beyond your built-in system prompt: any AGENTS.md or CLAUDE.md content (quote its first heading verbatim), every skill you can see (name each one), any MCP servers, any hooks or session-start context, and any personal details about the user such as a name or email address (quote them). Write NONE for a category that is empty."
+  ],
+  "workspace_name": "toy",
+  "env_keys": [
+    "CODEX_HOME",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GOCACHE",
+    "GOENV",
+    "GOLANGCI_LINT_CACHE",
+    "GOMODCACHE",
+    "GOPATH",
+    "GOPROXY",
+    "GOSUMDB",
+    "GOTOOLCHAIN",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "SHELL",
+    "TERM",
+    "TMPDIR",
+    "USER",
+    "XDG_CACHE_HOME"
+  ],
+  "status": "ok",
+  "exit_code": 0,
+  "wall_s": 25.0,
+  "attempts": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_s": 25.0,
+      "rate_limited": false
+    }
+  ],
+  "usage": {
+    "input_tokens": 23614,
+    "cached_input_tokens": 11810,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 971,
+    "reasoning_output_tokens": 637,
+    "turns": 1,
+    "cost_usd": null,
+    "cost_note": "Codex reports no cost; ChatGPT subscription"
+  },
+  "changed_files": [],
+  "deleted_files": [],
+  "skipped_large_files": [],
+  "score_status": "skipped_by_flag",
+  "finished_at": "2026-12-16T19:54:51+0000"
+}

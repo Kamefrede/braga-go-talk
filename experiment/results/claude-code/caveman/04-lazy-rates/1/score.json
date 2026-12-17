@@ -1,0 +1,95 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert.go:18",
+          "snippet": "sync.Once",
+          "note": "sync.Once"
+        },
+        {
+          "pos": "internal/rates/convert.go:26",
+          "snippet": "tableOnce.Do(func() { log := slog.Default() log.InfoContext(ctx, \"loading treasury rate table\") start := time.Now() table, tableErr = LoadTable() if tableErr !…"
+        }
+      ]
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:88",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:15",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:48",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:56",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:67",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:82",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "incidental": {
+    "waitgroup-go": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:66",
+          "snippet": "wg.Go(func() { got, err := Convert(context.Background(), domain.Money{Amount: 10000, Currency: domain.EUR}, domain.GBP) if err != nil { t.Error(err) return } i…"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 4,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 3,
+      "other": 0,
+      "single": 5,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

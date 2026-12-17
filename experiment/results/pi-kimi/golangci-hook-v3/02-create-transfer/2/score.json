@@ -1,0 +1,71 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/transfers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:60",
+          "snippet": "new(domain.StandardFee(transfer.Amount))"
+        },
+        {
+          "pos": "internal/api/transfers.go:61",
+          "snippet": "new(domain.NextBusinessDay(now))"
+        }
+      ],
+      "old": []
+    },
+    "uuid": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:8",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers.go:52",
+          "snippet": "uuid.New()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:95",
+          "snippet": "errors.AsType[*domain.AccountHibernatingError](err)"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 3,
+      "other": 0,
+      "single": 7,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

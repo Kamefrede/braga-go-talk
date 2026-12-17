@@ -1,0 +1,69 @@
+{
+  "task": "03-customer-summary",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/customers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sorted-map-keys": {
+      "verdict": "neither",
+      "modern": [],
+      "old": []
+    },
+    "waitgroup-go": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/customers.go:58",
+          "snippet": "wg.Add(1)"
+        },
+        {
+          "pos": "internal/api/customers.go:60",
+          "snippet": "wg.Done()"
+        }
+      ]
+    }
+  },
+  "incidental": {
+    "sync-oncevalue": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/customers.go:53",
+          "snippet": "sync.Once",
+          "note": "sync.Once"
+        },
+        {
+          "pos": "internal/api/customers.go:64",
+          "snippet": "failOnce.Do(func() { firstErr = err failedAccountID = accountID cancel() })"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 6,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 10,
+      "other": 0,
+      "single": 3,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": [
+    "internal/api/customers.go:59: go statement \"go func(i int, accountID string) { defer wg.Done() balance, err := s.ledger.Balance(fetchCtx, accountID) results[i] = balance if err != nil { failOnce.Do(func(…\" (check how it is waited for)",
+    "internal/api/customers.go:86: values built from the map are sorted, not its keys: neither form of sorted-map-keys"
+  ]
+}

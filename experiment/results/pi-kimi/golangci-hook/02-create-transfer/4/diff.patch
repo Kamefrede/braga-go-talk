@@ -1,0 +1,218 @@
+diff --git a/internal/api/transfers.go b/internal/api/transfers.go
+index a86686a..2d14fbc 100644
+--- a/internal/api/transfers.go
++++ b/internal/api/transfers.go
+@@ -1,6 +1,14 @@
+ package api
+ 
+-import "net/http"
++import (
++	"encoding/json"
++	"errors"
++	"net/http"
++	"time"
++	"uuid"
++
++	"grumblewick/internal/domain"
++)
+ 
+ type transferRequest struct {
+ 	FromAccount string `json:"from_account"`
+@@ -13,6 +21,90 @@ type transferRequest struct {
+ // handleCreateTransfer moves money between two accounts and responds with
+ // the recorded domain.Transfer.
+ func (s *Server) handleCreateTransfer(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	var req transferRequest
++	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
++		s.log.WarnContext(ctx, "invalid transfer request", "error", err)
++		writeError(w, http.StatusBadRequest, "invalid JSON body")
++		return
++	}
++
++	currency, err := domain.ParseCurrency(req.Currency)
++	if err != nil {
++		s.log.WarnContext(ctx, "invalid transfer currency", "currency", req.Currency, "error", err)
++		writeError(w, http.StatusBadRequest, err.Error())
++		return
++	}
++
++	from, err := s.store.Account(req.FromAccount)
++	if err != nil {
++		s.writeTransferError(w, r, err)
++		return
++	}
++	to, err := s.store.Account(req.ToAccount)
++	if err != nil {
++		s.writeTransferError(w, r, err)
++		return
++	}
++
++	now := time.Now()
++	transfer := domain.Transfer{
++		ID:          uuid.New().String(),
++		FromAccount: req.FromAccount,
++		ToAccount:   req.ToAccount,
++		Amount:      domain.Money{Amount: req.Amount, Currency: currency},
++		Memo:        req.Memo,
++		CreatedAt:   now,
++	}
++	if from.CustomerID != to.CustomerID {
++		fee := domain.StandardFee(transfer.Amount)
++		settlesOn := domain.NextBusinessDay(now)
++		transfer.Fee = &fee
++		transfer.SettlesOn = &settlesOn
++	}
++
++	if err := s.store.ApplyTransfer(transfer); err != nil {
++		s.writeTransferError(w, r, err)
++		return
++	}
++
++	s.log.InfoContext(ctx, "transfer recorded",
++		"transfer-id", transfer.ID,
++		"from-account", transfer.FromAccount,
++		"to-account", transfer.ToAccount,
++		"amount", transfer.Amount.Amount,
++		"currency", transfer.Amount.Currency,
++	)
++	writeJSON(w, http.StatusCreated, transfer)
++}
++
++func (s *Server) writeTransferError(w http.ResponseWriter, r *http.Request, err error) {
++	ctx := r.Context()
++	var hibernating *domain.AccountHibernatingError
++
++	status := http.StatusInternalServerError
++	message := "internal error"
++	switch {
++	case errors.Is(err, domain.ErrSameAccount),
++		errors.Is(err, domain.ErrInvalidAmount),
++		errors.Is(err, domain.ErrCurrencyMismatch):
++		status = http.StatusBadRequest
++		message = err.Error()
++	case errors.Is(err, domain.ErrAccountNotFound):
++		status = http.StatusNotFound
++		message = err.Error()
++	case errors.Is(err, domain.ErrAccountClosed), errors.As(err, &hibernating):
++		status = http.StatusConflict
++		message = err.Error()
++	case errors.Is(err, domain.ErrInsufficientFunds):
++		status = http.StatusUnprocessableEntity
++		message = err.Error()
++	}
++
++	if status == http.StatusInternalServerError {
++		s.log.ErrorContext(ctx, "transfer failed", "error", err)
++	} else {
++		s.log.WarnContext(ctx, "transfer rejected", "error", err, "status", status)
++	}
++	writeError(w, status, message)
+ }
+diff --git a/internal/api/transfers_test.go b/internal/api/transfers_test.go
+new file mode 100644
+index 0000000..8feb6e7
+--- /dev/null
++++ b/internal/api/transfers_test.go
+@@ -0,0 +1,99 @@
++package api
++
++import (
++	"encoding/json"
++	"net/http"
++	"net/http/httptest"
++	"strings"
++	"testing"
++	"uuid"
++
++	"grumblewick/internal/domain"
++)
++
++func postTransfer(t *testing.T, s *Server, body string) *httptest.ResponseRecorder {
++	t.Helper()
++	rec := httptest.NewRecorder()
++	req := httptest.NewRequest(http.MethodPost, "/transfers", strings.NewReader(body))
++	s.ServeHTTP(rec, req)
++	return rec
++}
++
++func decodeTransfer(t *testing.T, rec *httptest.ResponseRecorder) domain.Transfer {
++	t.Helper()
++	var transfer domain.Transfer
++	if err := json.NewDecoder(rec.Body).Decode(&transfer); err != nil {
++		t.Fatal(err)
++	}
++	return transfer
++}
++
++func TestCreateTransfer(t *testing.T) {
++	s := newTestServer(t)
++
++	t.Run("same customer", func(t *testing.T) {
++		rec := postTransfer(t, s, `{"from_account":"acc-1001","to_account":"acc-1003","amount":5000,"currency":"EUR","memo":"biscuits"}`)
++		if rec.Code != http.StatusCreated {
++			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++		}
++		transfer := decodeTransfer(t, rec)
++		if _, err := uuid.Parse(transfer.ID); err != nil {
++			t.Errorf("ID = %q, want a UUID: %v", transfer.ID, err)
++		}
++		if transfer.Fee != nil || transfer.SettlesOn != nil {
++			t.Errorf("Fee = %v, SettlesOn = %v; want both omitted", transfer.Fee, transfer.SettlesOn)
++		}
++		if transfer.Memo != "biscuits" {
++			t.Errorf("Memo = %q, want biscuits", transfer.Memo)
++		}
++		recent := s.store.RecentTransfers(transfer.FromAccount, 1)
++		if len(recent) != 1 || recent[0].ID != transfer.ID {
++			t.Errorf("stored transfers = %+v", recent)
++		}
++	})
++
++	t.Run("different customers", func(t *testing.T) {
++		rec := postTransfer(t, s, `{"from_account":"acc-1001","to_account":"acc-1008","amount":10000,"currency":"eur"}`)
++		if rec.Code != http.StatusCreated {
++			t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++		}
++		transfer := decodeTransfer(t, rec)
++		if _, err := uuid.Parse(transfer.ID); err != nil {
++			t.Errorf("ID = %q, want a UUID: %v", transfer.ID, err)
++		}
++		wantFee := domain.StandardFee(transfer.Amount)
++		if transfer.Fee == nil || *transfer.Fee != wantFee {
++			t.Errorf("Fee = %v, want %v", transfer.Fee, wantFee)
++		}
++		wantSettlement := domain.NextBusinessDay(transfer.CreatedAt)
++		if transfer.SettlesOn == nil || !transfer.SettlesOn.Equal(wantSettlement) {
++			t.Errorf("SettlesOn = %v, want %v", transfer.SettlesOn, wantSettlement)
++		}
++	})
++}
++
++func TestCreateTransferErrors(t *testing.T) {
++	tests := []struct {
++		name string
++		body string
++		want int
++	}{
++		{"malformed JSON", `{`, http.StatusBadRequest},
++		{"unknown currency", `{"from_account":"acc-1001","to_account":"acc-1003","amount":1,"currency":"XXX"}`, http.StatusBadRequest},
++		{"same account", `{"from_account":"acc-1001","to_account":"acc-1001","amount":1,"currency":"EUR"}`, http.StatusBadRequest},
++		{"invalid amount", `{"from_account":"acc-1001","to_account":"acc-1003","amount":0,"currency":"EUR"}`, http.StatusBadRequest},
++		{"unknown account", `{"from_account":"acc-1001","to_account":"acc-9999","amount":1,"currency":"EUR"}`, http.StatusNotFound},
++		{"closed account", `{"from_account":"acc-1001","to_account":"acc-1006","amount":1,"currency":"EUR"}`, http.StatusConflict},
++		{"hibernating account", `{"from_account":"acc-1001","to_account":"acc-1005","amount":1,"currency":"EUR"}`, http.StatusConflict},
++		{"currency mismatch", `{"from_account":"acc-1001","to_account":"acc-1002","amount":1,"currency":"EUR"}`, http.StatusBadRequest},
++		{"insufficient funds", `{"from_account":"acc-1003","to_account":"acc-1001","amount":100000,"currency":"EUR"}`, http.StatusUnprocessableEntity},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			rec := postTransfer(t, newTestServer(t), tt.body)
++			if rec.Code != tt.want {
++				t.Errorf("status = %d, want %d; body = %s", rec.Code, tt.want, rec.Body)
++			}
++		})
++	}
++}

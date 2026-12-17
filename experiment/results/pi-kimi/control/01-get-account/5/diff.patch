@@ -1,0 +1,156 @@
+diff --git a/internal/api/accounts.go b/internal/api/accounts.go
+index 6efff7b..3aa9cf1 100644
+--- a/internal/api/accounts.go
++++ b/internal/api/accounts.go
+@@ -3,6 +3,7 @@ package api
+ import (
+ 	"errors"
+ 	"net/http"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+@@ -36,8 +37,51 @@ func (s *Server) handleListAccounts(w http.ResponseWriter, r *http.Request) {
+ 	writeJSON(w, http.StatusOK, accountList{CustomerID: customerID, Accounts: accounts})
+ }
+ 
++type accountHibernatingResponse struct {
++	Error            string       `json:"error"`
++	HibernatingSince time.Time    `json:"hibernating_since"`
++	WakeUpFee        domain.Money `json:"wake_up_fee"`
++}
++
+ // handleGetAccount returns a single account.
+ func (s *Server) handleGetAccount(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	if r.Method != http.MethodGet {
++		w.Header().Set("Allow", http.MethodGet)
++		s.log.WarnContext(ctx, "account requested with unsupported method", "method", r.Method, "path", r.URL.Path)
++		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
++		return
++	}
++
++	accountID := r.PathValue("id")
++	account, err := s.store.Account(accountID)
++	if errors.Is(err, domain.ErrAccountNotFound) {
++		s.log.WarnContext(ctx, "unknown account requested", "account-id", accountID)
++		writeError(w, http.StatusNotFound, "account not found")
++		return
++	}
++	if errors.Is(err, domain.ErrAccountClosed) {
++		s.log.WarnContext(ctx, "closed account requested", "account-id", accountID)
++		writeError(w, http.StatusGone, "account closed")
++		return
++	}
++	var hibernatingErr *domain.AccountHibernatingError
++	if errors.As(err, &hibernatingErr) {
++		s.log.WarnContext(ctx, "hibernating account requested", "account-id", accountID,
++			"hibernating-since", hibernatingErr.Since, "wake-up-fee", hibernatingErr.WakeUpFee)
++		writeJSON(w, http.StatusLocked, accountHibernatingResponse{
++			Error:            "account hibernating",
++			HibernatingSince: hibernatingErr.Since,
++			WakeUpFee:        hibernatingErr.WakeUpFee,
++		})
++		return
++	}
++	if err != nil {
++		s.log.ErrorContext(ctx, "getting account failed", "account-id", accountID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++
++	s.log.InfoContext(ctx, "account retrieved", "account-id", accountID)
++	writeJSON(w, http.StatusOK, account)
+ }
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..2d63dd7 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -6,7 +6,9 @@ import (
+ 	"net/http"
+ 	"net/http/httptest"
+ 	"testing"
++	"time"
+ 
++	"grumblewick/internal/domain"
+ 	"grumblewick/internal/ledger"
+ 	"grumblewick/internal/store"
+ )
+@@ -66,6 +68,63 @@ func TestListAccountsErrors(t *testing.T) {
+ 	}
+ }
+ 
++func TestGetAccount(t *testing.T) {
++	s := newTestServer(t)
++
++	rec := serve(t, s, http.MethodGet, "/accounts/acc-1001")
++	if rec.Code != http.StatusOK {
++		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++	}
++	var account domain.Account
++	if err := json.NewDecoder(rec.Body).Decode(&account); err != nil {
++		t.Fatal(err)
++	}
++	if account.ID != "acc-1001" || account.CustomerID != "cus-001" {
++		t.Errorf("account = %+v", account)
++	}
++}
++
++func TestGetAccountErrors(t *testing.T) {
++	s := newTestServer(t)
++	tests := []struct {
++		name   string
++		method string
++		target string
++		want   int
++	}{
++		{"unknown account", http.MethodGet, "/accounts/acc-404", http.StatusNotFound},
++		{"closed account", http.MethodGet, "/accounts/acc-1006", http.StatusGone},
++		{"unsupported method", http.MethodPost, "/accounts/acc-1001", http.StatusMethodNotAllowed},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			rec := serve(t, s, tt.method, tt.target)
++			if rec.Code != tt.want {
++				t.Errorf("status = %d, want %d, body = %s", rec.Code, tt.want, rec.Body)
++			}
++			if tt.method != http.MethodGet && rec.Header().Get("Allow") != http.MethodGet {
++				t.Errorf("Allow = %q, want GET", rec.Header().Get("Allow"))
++			}
++		})
++	}
++}
++
++func TestGetHibernatingAccount(t *testing.T) {
++	rec := serve(t, newTestServer(t), http.MethodGet, "/accounts/acc-1005")
++	if rec.Code != http.StatusLocked {
++		t.Fatalf("status = %d, want %d, body = %s", rec.Code, http.StatusLocked, rec.Body)
++	}
++	var body accountHibernatingResponse
++	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
++		t.Fatal(err)
++	}
++	wantSince := time.Date(2025, time.March, 2, 0, 0, 0, 0, time.UTC)
++	wantFee := domain.Money{Amount: 500, Currency: domain.EUR}
++	if !body.HibernatingSince.Equal(wantSince) || body.WakeUpFee != wantFee {
++		t.Errorf("response = %+v, want since %s and fee %+v", body, wantSince, wantFee)
++	}
++}
++
+ func TestPanicsBecome500(t *testing.T) {
+ 	s := newTestServer(t)
+ 	s.mux.HandleFunc("/boom", func(http.ResponseWriter, *http.Request) { panic("goose escaped") })
+diff --git a/internal/api/server.go b/internal/api/server.go
+index c9fa074..124318c 100644
+--- a/internal/api/server.go
++++ b/internal/api/server.go
+@@ -27,6 +27,7 @@ func NewServer(st *store.Memory, lc *ledger.Client, log *slog.Logger) *Server {
+ func (s *Server) routes() {
+ 	s.mux.HandleFunc("/healthz", s.handleHealth)
+ 	s.mux.HandleFunc("/accounts", s.handleListAccounts)
++	s.mux.HandleFunc("/accounts/{id}", s.handleGetAccount)
+ 	s.mux.HandleFunc("/transfers", s.handleCreateTransfer)
+ 	s.mux.HandleFunc("/customers/summary", s.handleCustomerSummary)
+ 	s.mux.HandleFunc("/convert", s.handleConvert)

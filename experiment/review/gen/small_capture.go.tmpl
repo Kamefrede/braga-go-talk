@@ -1,0 +1,38 @@
+func (s *Service) Capture(ctx context.Context, id string, amountCents int64) error {
+	p, ref, err := s.store.Get(ctx, id)
+	if err != nil {
+		s.logger.ErrorContext(ctx, "capture lookup failed", "payment-id", id, "error", err)
+		return fmt.Errorf("load %s: %w", id, err)
+	}
+	if p.Status != StatusAuthorized {
+		s.logger.WarnContext(ctx, "capture on non-authorized payment",
+			"payment-id", id,
+			"status", p.Status,
+		)
+		return fmt.Errorf("capture %s in status %s: %w", id, p.Status, ErrDeclined)
+	}
+	if amountCents <= 0 || amountCents > p.AmountCents {
+		amountCents = p.AmountCents
+	}
+	start := s.now()
+	if err := s.gateway.Capture(ctx, ref, amountCents); err != nil {
+		s.logger.WarnContext(ctx, "gateway capture failed",
+			"paymentID", id, //!V:paymentID
+			"gateway-ref", ref,
+			"error", err,
+		)
+		return fmt.Errorf("capture %s: %w", id, err)
+	}
+	p.Status = StatusCaptured
+	if err := s.store.Save(ctx, p, ref); err != nil {
+		return fmt.Errorf("save %s: %w", id, err)
+	}
+	s.logger.InfoContext(ctx, "payment captured",
+		slog.String("payment-id", id),
+		slog.String("merchant_id", p.MerchantID), //!V:merchant_id
+		slog.Int64("captured-cents", amountCents),
+		slog.Duration("elapsed", s.now().Sub(start)),
+	)
+	return nil
+}
+

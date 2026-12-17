@@ -1,0 +1,156 @@
+diff --git a/internal/api/api_test.go b/internal/api/api_test.go
+index aa58c14..370f6c3 100644
+--- a/internal/api/api_test.go
++++ b/internal/api/api_test.go
+@@ -6,6 +6,7 @@ import (
+ 	"net/http"
+ 	"net/http/httptest"
+ 	"testing"
++	"time"
+ 
+ 	"grumblewick/internal/ledger"
+ 	"grumblewick/internal/store"
+@@ -50,6 +51,56 @@ func TestListAccounts(t *testing.T) {
+ 	}
+ }
+ 
++func TestCustomerSummary(t *testing.T) {
++	st := store.Seeded()
++	logger := slog.New(slog.DiscardHandler)
++	s := NewServer(st, ledger.NewClient(st, 80*time.Millisecond, logger), logger)
++
++	start := time.Now()
++	rec := serve(t, s, http.MethodGet, "/customers/summary?customer_id=cus-001")
++	elapsed := time.Since(start)
++	if rec.Code != http.StatusOK {
++		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body)
++	}
++	var body customerSummary
++	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
++		t.Fatal(err)
++	}
++	if body.CustomerID != "cus-001" || body.Name != "Mildred Puddle" {
++		t.Errorf("customer = %s (%s)", body.Name, body.CustomerID)
++	}
++	want := []struct {
++		currency string
++		amount   int64
++	}{{"EUR", 133_910}, {"GBP", 43_075}, {"USD", 64_000}}
++	if len(body.Balances) != len(want) {
++		t.Fatalf("balances = %+v", body.Balances)
++	}
++	for i, expected := range want {
++		if string(body.Balances[i].Currency) != expected.currency || body.Balances[i].Amount != expected.amount {
++			t.Errorf("balance %d = %+v, want %d %s", i, body.Balances[i], expected.amount, expected.currency)
++		}
++	}
++	if elapsed >= 250*time.Millisecond {
++		t.Errorf("summary took %s; ledger balances were not fetched concurrently", elapsed)
++	}
++}
++
++func TestCustomerSummaryErrors(t *testing.T) {
++	s := newTestServer(t)
++	for _, tt := range []struct {
++		target string
++		want   int
++	}{
++		{"/customers/summary", http.StatusBadRequest},
++		{"/customers/summary?customer_id=cus-404", http.StatusNotFound},
++	} {
++		if rec := serve(t, s, http.MethodGet, tt.target); rec.Code != tt.want {
++			t.Errorf("GET %s status = %d, want %d", tt.target, rec.Code, tt.want)
++		}
++	}
++}
++
+ func TestListAccountsErrors(t *testing.T) {
+ 	s := newTestServer(t)
+ 	tests := []struct {
+diff --git a/internal/api/customers.go b/internal/api/customers.go
+index 141d09b..e0e78c2 100644
+--- a/internal/api/customers.go
++++ b/internal/api/customers.go
+@@ -1,9 +1,79 @@
+ package api
+ 
+-import "net/http"
++import (
++	"errors"
++	"net/http"
++	"slices"
++	"sync"
++
++	"grumblewick/internal/domain"
++)
++
++type customerSummary struct {
++	CustomerID string         `json:"customer_id"`
++	Name       string         `json:"name"`
++	Balances   []domain.Money `json:"balances"`
++}
+ 
+ // handleCustomerSummary reports a customer's total balance per currency.
+ func (s *Server) handleCustomerSummary(w http.ResponseWriter, r *http.Request) {
+-	// TODO: implement
+-	writeError(w, http.StatusNotImplemented, "not implemented")
++	ctx := r.Context()
++	customerID := r.URL.Query().Get("customer_id")
++	if customerID == "" {
++		writeError(w, http.StatusBadRequest, "customer_id is required")
++		return
++	}
++
++	customer, err := s.store.Customer(customerID)
++	if errors.Is(err, domain.ErrCustomerNotFound) {
++		s.log.WarnContext(ctx, "summary requested for unknown customer", "customer-id", customerID)
++		writeError(w, http.StatusNotFound, "customer not found")
++		return
++	}
++	if err != nil {
++		s.log.ErrorContext(ctx, "getting customer failed", "customer-id", customerID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++	accounts, err := s.store.AccountsByCustomer(customerID)
++	if err != nil {
++		s.log.ErrorContext(ctx, "listing customer accounts failed", "customer-id", customerID, "error", err)
++		writeError(w, http.StatusInternalServerError, "internal error")
++		return
++	}
++
++	fetched := make([]domain.Money, len(accounts))
++	errs := make([]error, len(accounts))
++	var wg sync.WaitGroup
++	for i, account := range accounts {
++		wg.Add(1)
++		go func() {
++			defer wg.Done()
++			fetched[i], errs[i] = s.ledger.Balance(ctx, account.ID)
++		}()
++	}
++	wg.Wait()
++
++	totals := make(map[domain.Currency]int64)
++	for i, balance := range fetched {
++		if errs[i] != nil {
++			s.log.ErrorContext(ctx, "fetching customer balance failed", "customer-id", customerID, "account-id", accounts[i].ID, "error", errs[i])
++			writeError(w, http.StatusInternalServerError, "internal error")
++			return
++		}
++		totals[balance.Currency] += balance.Amount
++	}
++
++	currencies := make([]domain.Currency, 0, len(totals))
++	for currency := range totals {
++		currencies = append(currencies, currency)
++	}
++	slices.Sort(currencies)
++	balances := make([]domain.Money, 0, len(currencies))
++	for _, currency := range currencies {
++		balances = append(balances, domain.Money{Amount: totals[currency], Currency: currency})
++	}
++
++	s.log.InfoContext(ctx, "customer summary generated", "customer-id", customerID, "account-count", len(accounts))
++	writeJSON(w, http.StatusOK, customerSummary{CustomerID: customer.ID, Name: customer.Name, Balances: balances})
+ }

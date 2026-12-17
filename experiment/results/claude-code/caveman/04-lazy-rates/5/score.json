@@ -1,0 +1,101 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:17",
+          "snippet": "sync.OnceValues(func() (Table, error) { start := time.Now() table, err := LoadTable() if err != nil { slog.Error(\"treasury rate table failed to load; conversio…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:80",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:35",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:47",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:54",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:64",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:74",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "incidental": {
+    "waitgroup-go": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:63",
+          "snippet": "wg.Go(func() { got, err := Convert(context.Background(), domain.Money{Amount: 10000, Currency: domain.EUR}, domain.GBP) if err != nil || got.Amount != 8571 { t…"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 1,
+      "non_context": 2
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 1,
+      "other": 0,
+      "single": 7,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:21",
+        "snippet": "slog.Error(\"treasury rate table failed to load; conversions unavailable until restart\", \"error\", err, \"duration\", time.Since(start))",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:25",
+        "snippet": "slog.Info(\"treasury rate table loaded\", \"published\", table.Published.Format(time.DateOnly), \"currency-count\", len(table.perEUR), \"duration\", time.Since(start))",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

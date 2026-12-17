@@ -1,0 +1,259 @@
+diff --git a/cmd/grumblewick/main.go b/cmd/grumblewick/main.go
+index 7522b67..02c038f 100644
+--- a/cmd/grumblewick/main.go
++++ b/cmd/grumblewick/main.go
+@@ -22,6 +22,7 @@ func main() {
+ 	defer stop()
+ 
+ 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
++	slog.SetDefault(logger) // packages without an injected logger, like rates, log via the default
+ 	if err := run(ctx, logger); err != nil {
+ 		logger.ErrorContext(ctx, "grumblewick stopped", "error", err)
+ 		os.Exit(1)
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..9582fcf 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,102 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"fmt"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++// treasury is the process-wide treasury rate table. It is loaded the first
++// time a conversion needs it, never again after that.
++var treasury = newLazyTable(LoadTable)
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := treasury.get(ctx)
++	if err != nil {
++		return domain.Money{}, err
++	}
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	converted := math.Round(float64(amount.Amount) * rate)
++	// float64(math.MaxInt64) rounds up to 2^63, so anything at or beyond it
++	// (or below -2^63) does not fit in an int64.
++	if converted >= math.MaxInt64 || converted < math.MinInt64 {
++		return domain.Money{}, fmt.Errorf("rates: converting %s to %s overflows", amount, to)
++	}
++	return domain.Money{Amount: int64(converted), Currency: to}, nil
++}
++
++// lazyTable loads a Table on first use, exactly once, and hands every caller
++// the same Table, or the same error if loading failed.
++type lazyTable struct {
++	load  func() (Table, error)
++	once  sync.Once
++	done  chan struct{} // closed once table and err are set
++	table Table
++	err   error
++}
++
++func newLazyTable(load func() (Table, error)) *lazyTable {
++	return &lazyTable{load: load, done: make(chan struct{})}
++}
++
++// get returns the table, starting the load if nobody has yet. The load runs
++// independently of any caller, so a caller whose ctx ends stops waiting and
++// gets ctx.Err() without cancelling the load for everyone else.
++func (l *lazyTable) get(ctx context.Context) (Table, error) {
++	// Fast path once loaded, so a finished load always wins over a done ctx.
++	select {
++	case <-l.done:
++		return l.table, l.err
++	default:
++	}
++
++	l.once.Do(func() {
++		logCtx := context.WithoutCancel(ctx)
++		go l.run(logCtx)
++	})
++
++	select {
++	case <-l.done:
++		return l.table, l.err
++	case <-ctx.Done():
++		return Table{}, fmt.Errorf("rates: waiting for treasury rate table: %w", ctx.Err())
++	}
++}
++
++func (l *lazyTable) run(ctx context.Context) {
++	log := slog.Default()
++	start := time.Now()
++	log.InfoContext(ctx, "loading treasury rate table")
++
++	defer close(l.done)
++	defer func() {
++		// A panic here would take down the whole process, since no caller
++		// is on this goroutine's stack; report it as the load error instead.
++		if v := recover(); v != nil {
++			l.table, l.err = Table{}, fmt.Errorf("rates: loading treasury rate table panicked: %v", v)
++			log.ErrorContext(ctx, "treasury rate table load panicked",
++				"panic-value", v, "duration-ms", time.Since(start).Milliseconds(), "error", l.err)
++		}
++	}()
++
++	l.table, l.err = l.load()
++	if l.err != nil {
++		log.ErrorContext(ctx, "treasury rate table load failed; conversions will fail until restart",
++			"duration-ms", time.Since(start).Milliseconds(), "error", l.err)
++		return
++	}
++	log.InfoContext(ctx, "treasury rate table loaded",
++		"duration-ms", time.Since(start).Milliseconds(),
++		"published", l.table.Published.Format(time.DateOnly),
++		"currency-count", len(l.table.perEUR))
+ }
+diff --git a/internal/rates/convert_test.go b/internal/rates/convert_test.go
+new file mode 100644
+index 0000000..287fd35
+--- /dev/null
++++ b/internal/rates/convert_test.go
+@@ -0,0 +1,131 @@
++package rates
++
++import (
++	"context"
++	"errors"
++	"math"
++	"sync"
++	"sync/atomic"
++	"testing"
++	"time"
++
++	"grumblewick/internal/domain"
++)
++
++func TestConvert(t *testing.T) {
++	feedDelay = 0
++
++	tests := []struct {
++		from domain.Money
++		to   domain.Currency
++		want int64
++	}{
++		{domain.Money{Amount: 10000, Currency: domain.EUR}, domain.USD, 10815}, // 100 × 1.0815
++		{domain.Money{Amount: 10000, Currency: domain.GBP}, domain.USD, 12618}, // 12618.13 rounds down
++		{domain.Money{Amount: 10000, Currency: domain.USD}, domain.GBP, 7925},  // 7925.10 rounds down
++		{domain.Money{Amount: 10000, Currency: domain.EUR}, domain.CHF, 9402},
++		{domain.Money{Amount: 10000, Currency: domain.CHF}, domain.EUR, 10636}, // 10636.03
++		{domain.Money{Amount: 999, Currency: domain.EUR}, domain.GBP, 856},     // 856.24
++		{domain.Money{Amount: 5, Currency: domain.GBP}, domain.EUR, 6},         // 5.83 rounds up
++		{domain.Money{Amount: 12345, Currency: domain.GBP}, domain.GBP, 12345},
++	}
++	for _, tt := range tests {
++		got, err := Convert(context.Background(), tt.from, tt.to)
++		if err != nil {
++			t.Errorf("Convert(%v, %s) error: %v", tt.from, tt.to, err)
++			continue
++		}
++		if want := (domain.Money{Amount: tt.want, Currency: tt.to}); got != want {
++			t.Errorf("Convert(%v, %s) = %v, want %v", tt.from, tt.to, got, want)
++		}
++	}
++}
++
++func TestConvertErrors(t *testing.T) {
++	feedDelay = 0
++	ctx := context.Background()
++
++	_, err := Convert(ctx, domain.Money{Amount: 100, Currency: domain.EUR}, "JPY")
++	if !errors.Is(err, domain.ErrUnknownCurrency) {
++		t.Errorf("Convert to JPY error = %v, want ErrUnknownCurrency", err)
++	}
++
++	if _, err := Convert(ctx, domain.Money{Amount: math.MaxInt64, Currency: domain.EUR}, domain.USD); err == nil {
++		t.Error("Convert of MaxInt64 EUR to USD succeeded, want an overflow error")
++	}
++}
++
++func TestLazyTableLoadsOnceAndSharesResult(t *testing.T) {
++	for _, loadErr := range []error{nil, errors.New("file share is down")} {
++		var loads atomic.Int32
++		release := make(chan struct{})
++		lt := newLazyTable(func() (Table, error) {
++			loads.Add(1)
++			<-release
++			if loadErr != nil {
++				return Table{}, loadErr
++			}
++			return Table{Published: time.Date(2026, 12, 16, 0, 0, 0, 0, time.UTC)}, nil
++		})
++
++		const callers = 20
++		var wg sync.WaitGroup
++		tables := make([]Table, callers)
++		errs := make([]error, callers)
++		for i := range callers {
++			wg.Go(func() { tables[i], errs[i] = lt.get(context.Background()) })
++		}
++		close(release)
++		wg.Wait()
++
++		if n := loads.Load(); n != 1 {
++			t.Errorf("loadErr=%v: loaded %d times, want 1", loadErr, n)
++		}
++		for i := range callers {
++			if errs[i] != loadErr {
++				t.Errorf("loadErr=%v: caller %d got error %v", loadErr, i, errs[i])
++			}
++			if loadErr == nil && tables[i].Published != tables[0].Published {
++				t.Errorf("caller %d got a different table", i)
++			}
++		}
++		if _, err := lt.get(context.Background()); err != loadErr || loads.Load() != 1 {
++			t.Errorf("loadErr=%v: later call got %v after %d loads", loadErr, err, loads.Load())
++		}
++	}
++}
++
++func TestLazyTableCancelledCallerDoesNotAbortLoad(t *testing.T) {
++	release := make(chan struct{})
++	lt := newLazyTable(func() (Table, error) {
++		<-release
++		return Table{perEUR: map[domain.Currency]float64{domain.EUR: 1}}, nil
++	})
++
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	if _, err := lt.get(ctx); !errors.Is(err, context.Canceled) {
++		t.Fatalf("get with cancelled ctx error = %v, want context.Canceled", err)
++	}
++
++	close(release)
++	table, err := lt.get(context.Background())
++	if err != nil || len(table.perEUR) != 1 {
++		t.Errorf("get after cancelled caller = %+v, %v", table, err)
++	}
++}
++
++func BenchmarkConvert(b *testing.B) {
++	feedDelay = 0
++	ctx := context.Background()
++	amount := domain.Money{Amount: 123456, Currency: domain.GBP}
++	// Load the table before timing, so the benchmark measures conversions.
++	if _, err := Convert(ctx, amount, domain.USD); err != nil {
++		b.Fatal(err)
++	}
++	for b.Loop() {
++		if _, err := Convert(ctx, amount, domain.USD); err != nil {
++			b.Fatal(err)
++		}
++	}
++}

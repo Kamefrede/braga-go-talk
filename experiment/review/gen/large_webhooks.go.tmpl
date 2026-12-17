@@ -1,0 +1,207 @@
+package payments
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+var (
+	ErrBadSignature = errors.New("webhook signature mismatch")
+	ErrStaleEvent   = errors.New("webhook event too old")
+)
+
+type WebhookEvent struct {
+	ID         string          `json:"id"`
+	Type       string          `json:"type"`
+	PaymentID  string          `json:"payment_id"`
+	GatewayRef string          `json:"gateway_ref"`
+	CreatedAt  int64           `json:"created_at"`
+	Data       json.RawMessage `json:"data"`
+}
+
+type EventDeduper interface {
+	Seen(ctx context.Context, eventID string) (bool, error)
+	Mark(ctx context.Context, eventID string, ttl time.Duration) error
+}
+
+type WebhookHandler struct {
+	service *Service
+	deduper EventDeduper
+	secret  []byte
+	logger  *slog.Logger
+	maxAge  time.Duration
+	maxBody int64
+}
+
+func NewWebhookHandler(service *Service, deduper EventDeduper, secret []byte, logger *slog.Logger) *WebhookHandler {
+	return &WebhookHandler{
+		service: service,
+		deduper: deduper,
+		secret:  secret,
+		logger:  logger.With("component", "webhooks"),
+		maxAge:  5 * time.Minute,
+		maxBody: 1 << 20,
+	}
+}
+
+func (h *WebhookHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	logger := h.logger.With("requestID", r.Header.Get("X-Request-Id")) //!V:requestID
+	body, err := io.ReadAll(io.LimitReader(r.Body, h.maxBody))
+	if err != nil {
+		logger.WarnContext(ctx, "webhook body unreadable", "error", err)
+		http.Error(w, "bad body", http.StatusBadRequest)
+		return
+	}
+	if err := h.verify(r.Header.Get("X-Signature"), body); err != nil {
+		logger.WarnContext(ctx, "webhook rejected",
+			"remote-addr", r.RemoteAddr,
+			"body-bytes", len(body),
+			"error", err,
+		)
+		http.Error(w, "bad signature", http.StatusUnauthorized)
+		return
+	}
+	var event WebhookEvent
+	if err := json.Unmarshal(body, &event); err != nil {
+		logger.WarnContext(ctx, "webhook payload invalid",
+			slog.Any("raw_event", json.RawMessage(body)), //!V:raw_event
+			slog.String("error", err.Error()),
+		)
+		http.Error(w, "bad payload", http.StatusBadRequest)
+		return
+	}
+	if err := h.handle(ctx, logger, event); err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, ErrStaleEvent) {
+			status = http.StatusConflict
+		}
+		logger.ErrorContext(ctx, "webhook handling failed",
+			"event-id", event.ID,
+			"event-type", event.Type,
+			"http-status", status,
+			"error", err,
+		)
+		http.Error(w, http.StatusText(status), status)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *WebhookHandler) verify(signature string, body []byte) error {
+	want, err := hex.DecodeString(signature)
+	if err != nil {
+		return fmt.Errorf("decode signature: %w", ErrBadSignature)
+	}
+	mac := hmac.New(sha256.New, h.secret)
+	mac.Write(body)
+	if !hmac.Equal(mac.Sum(nil), want) {
+		return ErrBadSignature
+	}
+	return nil
+}
+
+func (h *WebhookHandler) handle(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
+	age := time.Since(time.Unix(event.CreatedAt, 0))
+	if age > h.maxAge {
+		logger.WarnContext(ctx, "stale webhook event",
+			"event-id", event.ID,
+			"event-age", age,
+			"max-age", h.maxAge,
+		)
+		return ErrStaleEvent
+	}
+	seen, err := h.deduper.Seen(ctx, event.ID)
+	if err != nil {
+		return fmt.Errorf("dedupe %s: %w", event.ID, err)
+	}
+	if seen {
+		logger.DebugContext(ctx, "duplicate webhook ignored", "event-id", event.ID)
+		return nil
+	}
+	switch event.Type {
+	case "payment.captured":
+		err = h.onCaptured(ctx, logger, event)
+	case "payment.refunded":
+		err = h.onRefunded(ctx, logger, event)
+	case "payment.disputed":
+		err = h.onDisputed(ctx, logger, event)
+	default:
+		logger.WarnContext(ctx, "unknown webhook type",
+			"event-id", event.ID,
+			"event-type", event.Type,
+		)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return h.deduper.Mark(ctx, event.ID, 24*time.Hour)
+}
+
+func (h *WebhookHandler) onCaptured(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
+	p, ref, err := h.service.store.Get(ctx, event.PaymentID)
+	if err != nil {
+		return fmt.Errorf("load %s: %w", event.PaymentID, err)
+	}
+	if p.Status == StatusCaptured {
+		return nil
+	}
+	p.Status = StatusCaptured
+	if err := h.service.store.Save(ctx, p, ref); err != nil {
+		return fmt.Errorf("save %s: %w", p.ID, err)
+	}
+	logger.InfoContext(ctx, "capture confirmed by gateway",
+		"payment-id", p.ID,
+		"gateway-ref", event.GatewayRef,
+		"event-id", event.ID,
+	)
+	return nil
+}
+
+func (h *WebhookHandler) onRefunded(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
+	var data struct {
+		AmountCents string `json:"amount_cents"`
+	}
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return fmt.Errorf("refund data %s: %w", event.ID, err)
+	}
+	amount, err := strconv.ParseInt(data.AmountCents, 10, 64)
+	if err != nil {
+		return fmt.Errorf("refund amount %q: %w", data.AmountCents, err)
+	}
+	p, ref, err := h.service.store.Get(ctx, event.PaymentID)
+	if err != nil {
+		return fmt.Errorf("load %s: %w", event.PaymentID, err)
+	}
+	p.Status = StatusRefunded
+	if err := h.service.store.Save(ctx, p, ref); err != nil {
+		return fmt.Errorf("save %s: %w", p.ID, err)
+	}
+	logger.InfoContext(ctx, "refund confirmed by gateway",
+		slog.String("payment-id", p.ID),
+		slog.Int64("refunded-cents", amount),
+		slog.String("event-id", event.ID),
+	)
+	return nil
+}
+
+func (h *WebhookHandler) onDisputed(ctx context.Context, logger *slog.Logger, event WebhookEvent) error {
+	logger.WarnContext(ctx, "payment disputed",
+		"payment-id", event.PaymentID,
+		"gateway-ref", event.GatewayRef,
+		"event-id", event.ID,
+		"action", "manual_review",
+	)
+	return nil
+}

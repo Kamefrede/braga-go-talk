@@ -1,0 +1,62 @@
+{
+  "task": "03-customer-summary",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/customers.go",
+    "A internal/api/customers_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sorted-map-keys": {
+      "verdict": "neither",
+      "modern": [],
+      "old": []
+    },
+    "waitgroup-go": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/customers.go:128",
+          "snippet": "wg.Go(func() { defer func() { <-sem }() balance, err := s.ledger.Balance(ctx, account.ID) if err != nil { fail(fmt.Errorf(\"account %s: %w\", account.ID, err)) r…"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/customers_test.go:132",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 7,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 11,
+      "other": 0,
+      "single": 5,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": [
+    "internal/api/customers.go:103: new sync.Mutex: counted as the old form of sync-oncevalue only where it is locked in a function that assigns package state",
+    "internal/api/customers.go:160: values built from the map are sorted, not its keys: neither form of sorted-map-keys",
+    "internal/api/customers_test.go:137: go statement \"go func() { s.ServeHTTP(rec, req); close(done) }()\" (check how it is waited for)"
+  ]
+}

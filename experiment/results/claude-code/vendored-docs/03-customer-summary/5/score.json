@@ -1,0 +1,51 @@
+{
+  "task": "03-customer-summary",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/customers.go",
+    "A internal/api/customers_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sorted-map-keys": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/customers.go:75",
+          "snippet": "slices.Sorted(maps.Keys(totals))"
+        }
+      ],
+      "old": []
+    },
+    "waitgroup-go": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/customers.go:99",
+          "snippet": "wg.Go(func() { select { case sem <- struct{}{}: defer func() { <-sem }() case <-ctx.Done(): return } balance, err := s.ledger.Balance(ctx, account.ID) if err !…"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 9,
+      "other": 0,
+      "single": 3,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

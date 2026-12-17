@@ -1,0 +1,69 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/transfers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:92",
+          "snippet": "transfer.Fee = &fee",
+          "note": "address of a temporary variable assigned to a field"
+        },
+        {
+          "pos": "internal/api/transfers.go:93",
+          "snippet": "transfer.SettlesOn = &settlesOn",
+          "note": "address of a temporary variable assigned to a field"
+        }
+      ]
+    },
+    "uuid": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:27",
+          "snippet": "rand.Read(b[:])",
+          "note": "hand-rolled UUID from crypto/rand"
+        }
+      ]
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:103",
+          "snippet": "errors.As(err, &hibernating)"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 10,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 21,
+      "other": 0,
+      "single": 15,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

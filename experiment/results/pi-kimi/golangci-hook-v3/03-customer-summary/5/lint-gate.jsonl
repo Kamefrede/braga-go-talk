@@ -1,0 +1,2 @@
+{"round": 0, "exit_code": 1, "stop_hook_active": null, "output": "internal/api/customers.go:52:2: use-waitgroup-go: replace wg.Add()...go {...wg.Done()...} with wg.Go(...) (revive)\n\twg.Add(len(accounts))\n\t^\n1 issues:\n* revive: 1", "action": "block", "ts": 1797507208.814996}
+{"round": 1, "exit_code": 0, "stop_hook_active": null, "output": "0 issues.", "action": "allow_clean", "ts": 1797507219.565696}

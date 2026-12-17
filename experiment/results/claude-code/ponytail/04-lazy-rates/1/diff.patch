@@ -1,0 +1,121 @@
+diff --git a/cmd/grumblewick/main.go b/cmd/grumblewick/main.go
+index 7522b67..ae452e3 100644
+--- a/cmd/grumblewick/main.go
++++ b/cmd/grumblewick/main.go
+@@ -22,6 +22,7 @@ func main() {
+ 	defer stop()
+ 
+ 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
++	slog.SetDefault(logger) // packages without an injected logger (rates) log here too
+ 	if err := run(ctx, logger); err != nil {
+ 		logger.ErrorContext(ctx, "grumblewick stopped", "error", err)
+ 		os.Exit(1)
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..cd8725f 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,48 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"fmt"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++// treasuryTable loads the table on first use and hands every caller the same
++// table, or the same error, for the life of the process.
++var treasuryTable = sync.OnceValues(func() (Table, error) {
++	start := time.Now()
++	table, err := LoadTable()
++	if err != nil {
++		slog.Error("loading treasury rates failed", "error", err, "duration", time.Since(start))
++		return Table{}, err
++	}
++	slog.Info("treasury rates loaded",
++		"published", table.Published.Format(time.DateOnly),
++		"currency-count", len(table.perEUR),
++		"duration", time.Since(start))
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := treasuryTable()
++	if err != nil {
++		return domain.Money{}, err
++	}
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, err
++	}
++	// All supported currencies have two-decimal minor units, so the rate applies directly.
++	converted := math.Round(float64(amount.Amount) * rate)
++	if math.Abs(converted) >= math.MaxInt64 {
++		return domain.Money{}, fmt.Errorf("rates: converting %s to %s overflows", amount, to)
++	}
++	slog.DebugContext(ctx, "amount converted at treasury rate",
++		"from-currency", amount.Currency, "to-currency", to, "rate", rate)
++	return domain.Money{Amount: int64(converted), Currency: to}, nil
+ }
+diff --git a/internal/rates/convert_test.go b/internal/rates/convert_test.go
+new file mode 100644
+index 0000000..8289ec2
+--- /dev/null
++++ b/internal/rates/convert_test.go
+@@ -0,0 +1,47 @@
++package rates
++
++import (
++	"context"
++	"testing"
++
++	"grumblewick/internal/domain"
++)
++
++func TestConvert(t *testing.T) {
++	feedDelay = 0
++
++	tests := []struct {
++		from domain.Money
++		to   domain.Currency
++		want int64
++	}{
++		{domain.Money{Amount: 10000, Currency: domain.EUR}, domain.USD, 10815},
++		{domain.Money{Amount: 10000, Currency: domain.GBP}, domain.EUR, 11667}, // 11667.25
++		{domain.Money{Amount: 10000, Currency: domain.GBP}, domain.USD, 12618}, // 12618.13
++		{domain.Money{Amount: 999, Currency: domain.CHF}, domain.CHF, 999},
++	}
++	for _, tt := range tests {
++		got, err := Convert(context.Background(), tt.from, tt.to)
++		if err != nil {
++			t.Fatalf("Convert(%s, %s): %v", tt.from, tt.to, err)
++		}
++		if got != (domain.Money{Amount: tt.want, Currency: tt.to}) {
++			t.Errorf("Convert(%s, %s) = %s, want %d %s", tt.from, tt.to, got, tt.want, tt.to)
++		}
++	}
++
++	if _, err := Convert(context.Background(), domain.Money{Amount: 100, Currency: domain.EUR}, "JPY"); err == nil {
++		t.Error("Convert to JPY succeeded, want an error")
++	}
++}
++
++func BenchmarkConvert(b *testing.B) {
++	feedDelay = 0
++	ctx := context.Background()
++	amount := domain.Money{Amount: 10000, Currency: domain.GBP}
++	for b.Loop() {
++		if _, err := Convert(ctx, amount, domain.USD); err != nil {
++			b.Fatal(err)
++		}
++	}
++}

@@ -1,0 +1,82 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M cmd/grumblewick/main.go",
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:19",
+          "snippet": "sync.OnceValues(loadTable)"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:89",
+          "snippet": "i < b.N"
+        }
+      ]
+    },
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:59",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:80",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 0,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 0,
+      "other": 0,
+      "single": 4,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:23",
+        "snippet": "slog.Info(\"loading treasury rate table\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:27",
+        "snippet": "slog.Error(\"loading treasury rate table failed\", \"error\", err, slog.Duration(\"elapsed\", time.Since(start)), )",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:34",
+        "snippet": "slog.Info(\"loaded treasury rate table\", slog.Time(\"published\", table.Published), slog.Duration(\"elapsed\", time.Since(start)), )",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

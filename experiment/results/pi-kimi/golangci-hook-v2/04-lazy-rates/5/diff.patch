@@ -1,0 +1,142 @@
+diff --git a/internal/api/respond.go b/internal/api/respond.go
+index 7669045..09a0706 100644
+--- a/internal/api/respond.go
++++ b/internal/api/respond.go
+@@ -9,7 +9,7 @@ type errorResponse struct {
+ 	Error string `json:"error"`
+ }
+ 
+-func writeJSON(w http.ResponseWriter, status int, v interface{}) {
++func writeJSON(w http.ResponseWriter, status int, v any) {
+ 	w.Header().Set("Content-Type", "application/json")
+ 	w.WriteHeader(status)
+ 	json.NewEncoder(w).Encode(v)
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..c40cebb 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,51 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"log/slog"
++	"math"
++	"sync"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++var loadTableOnce = sync.OnceValues(func() (Table, error) {
++	ctx := context.Background()
++	slog.InfoContext(ctx, "loading treasury rate table")
++	table, err := LoadTable()
++	if err != nil {
++		slog.ErrorContext(ctx, "loading treasury rate table failed", "error", err)
++		return Table{}, err
++	}
++	slog.InfoContext(ctx, "treasury rate table loaded", "published", table.Published)
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := loadTableOnce()
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		slog.ErrorContext(ctx, "looking up treasury rate failed",
++			"from-currency", amount.Currency,
++			"to-currency", to,
++			"error", err,
++		)
++		return domain.Money{}, err
++	}
++
++	converted := domain.Money{
++		Amount:   int64(math.Round(float64(amount.Amount) * rate)),
++		Currency: to,
++	}
++	slog.DebugContext(ctx, "amount converted at treasury rate",
++		"from", amount,
++		"to", converted,
++		"rate", rate,
++	)
++	return converted, nil
+ }
+diff --git a/internal/rates/convert_test.go b/internal/rates/convert_test.go
+new file mode 100644
+index 0000000..56d4681
+--- /dev/null
++++ b/internal/rates/convert_test.go
+@@ -0,0 +1,64 @@
++package rates
++
++import (
++	"testing"
++
++	"grumblewick/internal/domain"
++)
++
++func TestConvert(t *testing.T) {
++	tests := []struct {
++		name   string
++		amount domain.Money
++		to     domain.Currency
++		want   domain.Money
++	}{
++		{
++			name:   "same currency",
++			amount: domain.Money{Amount: 12345, Currency: domain.EUR},
++			to:     domain.EUR,
++			want:   domain.Money{Amount: 12345, Currency: domain.EUR},
++		},
++		{
++			name:   "pounds to dollars",
++			amount: domain.Money{Amount: 10000, Currency: domain.GBP},
++			to:     domain.USD,
++			want:   domain.Money{Amount: 12618, Currency: domain.USD},
++		},
++		{
++			name:   "dollars to francs",
++			amount: domain.Money{Amount: 2500, Currency: domain.USD},
++			to:     domain.CHF,
++			want:   domain.Money{Amount: 2173, Currency: domain.CHF},
++		},
++		{
++			name:   "francs to euros rounds to nearest cent",
++			amount: domain.Money{Amount: 999, Currency: domain.CHF},
++			to:     domain.EUR,
++			want:   domain.Money{Amount: 1063, Currency: domain.EUR},
++		},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			got, err := Convert(t.Context(), tt.amount, tt.to)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if got != tt.want {
++				t.Errorf("Convert(%v, %s) = %v, want %v", tt.amount, tt.to, got, tt.want)
++			}
++		})
++	}
++}
++
++func BenchmarkConvert(b *testing.B) {
++	amount := domain.Money{Amount: 10000, Currency: domain.GBP}
++	ctx := b.Context()
++
++	for b.Loop() {
++		if _, err := Convert(ctx, amount, domain.USD); err != nil {
++			b.Fatal(err)
++		}
++	}
++}

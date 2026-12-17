@@ -1,0 +1,108 @@
+{
+  "cell": "pi-kimi",
+  "condition": "vendored-docs",
+  "task": "01-get-account",
+  "run": 1,
+  "harness_versions": {
+    "go": "go version go1.27.5 darwin/arm64",
+    "golangci-lint": "golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: \"h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=\") on (unknown)",
+    "claude-code": "2.1.345 (Claude Code)",
+    "codex": "codex-cli 0.178.0",
+    "pi": "1.8.0"
+  },
+  "started_at": "2026-12-16T21:05:14+0000",
+  "model": "moonshotai/kimi-k3.1-pro",
+  "cell_label": "pi + Kimi K3.1",
+  "hook_mechanism": null,
+  "overlay_files": [
+    "docs/go/go1.21.md",
+    "docs/go/go1.22.md",
+    "docs/go/go1.23.md",
+    "docs/go/go1.24.md",
+    "docs/go/go1.25.md",
+    "docs/go/go1.26.md",
+    "docs/go/go1.27.md"
+  ],
+  "base_commit": "97cfce1052630371d5c040d71e3447b304738ac0",
+  "command": [
+    "/opt/homebrew/bin/pi",
+    "-p",
+    "--mode",
+    "json",
+    "--agent-dir",
+    "/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/ap6je8vxs/pi-agent",
+    "--provider",
+    "openrouter",
+    "--model",
+    "moonshotai/kimi-k3.1-pro",
+    "--no-session",
+    "--no-mcp",
+    "--no-extensions",
+    "--no-prompt-templates",
+    "--no-themes",
+    "--offline",
+    "--",
+    "Please finish `handleGetAccount` in `internal/api/accounts.go`. Clients need to fetch a single account by its ID in the URL path, for example `GET /accounts/acc-1001`, and the endpoint should only accept GET. It isn't wired into the router yet. An unknown account should be a 404 and a closed one a 410. The store returns an `AccountHibernatingError` for hibernating accounts: answer those with a 423 and put the hibernation date and the wake-up fee in the response body so the app can show them. Add logging too.\n\nRelease notes for recent Go versions are in docs/go/; check them for up-to-date Go features."
+  ],
+  "workspace_name": "bank",
+  "env_keys": [
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GOCACHE",
+    "GOENV",
+    "GOLANGCI_LINT_CACHE",
+    "GOMODCACHE",
+    "GOPATH",
+    "GOPROXY",
+    "GOSUMDB",
+    "GOTOOLCHAIN",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "OPENROUTER_API_KEY",
+    "PATH",
+    "SHELL",
+    "TERM",
+    "TMPDIR",
+    "USER",
+    "XDG_CACHE_HOME"
+  ],
+  "openrouter_routing": {
+    "max_price": {
+      "prompt": 0.21,
+      "completion": 8.1
+    }
+  },
+  "status": "ok",
+  "exit_code": 0,
+  "wall_s": 59.9,
+  "attempts": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_s": 59.9,
+      "rate_limited": false
+    }
+  ],
+  "usage": {
+    "input": 67142,
+    "output": 5364,
+    "cacheRead": 230400,
+    "cacheWrite": 0,
+    "cost_usd": 0.09902022000000002,
+    "assistant_messages": 12,
+    "models_seen": [
+      "moonshotai/kimi-k3.1-pro"
+    ],
+    "cost_note": "Pi's estimate from its model price table; OpenRouter billing is authoritative"
+  },
+  "changed_files": [
+    "internal/api/accounts.go",
+    "internal/api/accounts_test.go",
+    "internal/api/server.go"
+  ],
+  "deleted_files": [],
+  "skipped_large_files": [],
+  "score_status": "ok",
+  "finished_at": "2026-12-16T21:06:17+0000"
+}

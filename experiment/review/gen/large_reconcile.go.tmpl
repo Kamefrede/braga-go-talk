@@ -1,0 +1,189 @@
+package payments
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"sort"
+	"time"
+)
+
+type GatewayRecord struct {
+	GatewayRef  string
+	AmountCents int64
+	Currency    string
+	Status      Status
+	SettledAt   time.Time
+}
+
+type SettlementReport interface {
+	Records(ctx context.Context, day time.Time) ([]GatewayRecord, error)
+}
+
+type PaymentLister interface {
+	ListByDay(ctx context.Context, day time.Time) (map[string]Payment, error)
+}
+
+type Mismatch struct {
+	GatewayRef string
+	Reason     string
+	OursCents  int64
+	TheirCents int64
+}
+
+type Reconciler struct {
+	report SettlementReport
+	lister PaymentLister
+	logger *slog.Logger
+	now    func() time.Time
+}
+
+func NewReconciler(report SettlementReport, lister PaymentLister, logger *slog.Logger) *Reconciler {
+	return &Reconciler{
+		report: report,
+		lister: lister,
+		logger: logger.With("component", "reconciler"),
+		now:    time.Now,
+	}
+}
+
+func (rc *Reconciler) Run(ctx context.Context, day time.Time) ([]Mismatch, error) {
+	start := rc.now()
+	rc.logger.InfoContext(ctx, "reconciliation started",
+		"settlement-day", day.Format(time.DateOnly),
+	)
+	records, err := rc.report.Records(ctx, day)
+	if err != nil {
+		rc.logger.ErrorContext(ctx, "settlement report unavailable",
+			"settlement-day", day.Format(time.DateOnly),
+			"error", err,
+		)
+		return nil, fmt.Errorf("records for %s: %w", day.Format(time.DateOnly), err)
+	}
+	ours, err := rc.lister.ListByDay(ctx, day)
+	if err != nil {
+		return nil, fmt.Errorf("payments for %s: %w", day.Format(time.DateOnly), err)
+	}
+	mismatches := rc.compare(ctx, records, ours)
+	matched := len(records) - len(mismatches)
+	rc.logger.InfoContext(ctx, "reconciliation finished",
+		slog.String("settlement-day", day.Format(time.DateOnly)),
+		slog.Group("batchStats", //!V:batchStats
+			slog.Int("gateway-records", len(records)),
+			slog.Int("our-payments", len(ours)),
+			slog.Int("matched", matched),
+			slog.Int("mismatched", len(mismatches)),
+		),
+		slog.Duration("elapsed", rc.now().Sub(start)),
+	)
+	return mismatches, nil
+}
+
+func (rc *Reconciler) compare(ctx context.Context, records []GatewayRecord, ours map[string]Payment) []Mismatch {
+	var mismatches []Mismatch
+	seen := make(map[string]bool, len(records))
+	for _, rec := range records {
+		seen[rec.GatewayRef] = true
+		p, ok := ours[rec.GatewayRef]
+		if !ok {
+			rc.logger.WarnContext(ctx, "gateway record without payment",
+				"gateway-ref", rec.GatewayRef,
+				"amount-cents", rec.AmountCents,
+			)
+			mismatches = append(mismatches, Mismatch{
+				GatewayRef: rec.GatewayRef,
+				Reason:     "missing_locally",
+				TheirCents: rec.AmountCents,
+			})
+			continue
+		}
+		if p.AmountCents != rec.AmountCents {
+			rc.logger.WarnContext(ctx, "amount mismatch",
+				"payment-id", p.ID,
+				"gateway-ref", rec.GatewayRef,
+				"our-cents", p.AmountCents,
+				"gatewayCents", rec.AmountCents, //!V:gatewayCents
+			)
+			mismatches = append(mismatches, Mismatch{
+				GatewayRef: rec.GatewayRef,
+				Reason:     "amount",
+				OursCents:  p.AmountCents,
+				TheirCents: rec.AmountCents,
+			})
+			continue
+		}
+		if p.Currency != rec.Currency {
+			rc.logger.WarnContext(ctx, "currency mismatch",
+				"payment-id", p.ID,
+				"our-currency", p.Currency,
+				"gateway-currency", rec.Currency,
+			)
+			mismatches = append(mismatches, Mismatch{
+				GatewayRef: rec.GatewayRef,
+				Reason:     "currency",
+				OursCents:  p.AmountCents,
+				TheirCents: rec.AmountCents,
+			})
+		}
+	}
+	for ref, p := range ours {
+		if seen[ref] {
+			continue
+		}
+		rc.logger.WarnContext(ctx, "payment missing from settlement",
+			"payment-id", p.ID,
+			"gateway-ref", ref,
+			"payment-status", p.Status,
+		)
+		mismatches = append(mismatches, Mismatch{
+			GatewayRef: ref,
+			Reason:     "missing_at_gateway",
+			OursCents:  p.AmountCents,
+		})
+	}
+	sort.Slice(mismatches, func(i, j int) bool {
+		return mismatches[i].GatewayRef < mismatches[j].GatewayRef
+	})
+	return mismatches
+}
+
+func (rc *Reconciler) Summarize(ctx context.Context, mismatches []Mismatch) map[string]int64 {
+	byReason := make(map[string]int64)
+	for _, m := range mismatches {
+		diff := m.TheirCents - m.OursCents
+		if diff < 0 {
+			diff = -diff
+		}
+		byReason[m.Reason] += diff
+	}
+	for reason, cents := range byReason {
+		rc.logger.InfoContext(ctx, "mismatch total",
+			"mismatch-reason", reason,
+			"total-diff-cents", cents,
+		)
+	}
+	return byReason
+}
+
+func (rc *Reconciler) RunRange(ctx context.Context, from, to time.Time) (map[string][]Mismatch, error) {
+	results := make(map[string][]Mismatch)
+	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
+		mismatches, err := rc.Run(ctx, day)
+		if err != nil {
+			rc.logger.ErrorContext(ctx, "reconciliation day failed",
+				"settlement-day", day.Format(time.DateOnly),
+				"error", err,
+			)
+			return results, err
+		}
+		if len(mismatches) > 0 {
+			results[day.Format(time.DateOnly)] = mismatches
+		}
+	}
+	rc.logger.InfoContext(ctx, "reconciliation range finished",
+		"from-day", from.Format(time.DateOnly),
+		"to-day", to.Format(time.DateOnly),
+		"days-with-mismatches", len(results),
+	)
+	return results, nil
+}

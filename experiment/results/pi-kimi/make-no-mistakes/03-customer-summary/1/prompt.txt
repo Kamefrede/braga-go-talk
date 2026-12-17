@@ -1,0 +1,3 @@
+Please finish `handleCustomerSummary` in `internal/api/customers.go`, served at `/customers/summary?customer_id=cus-001`. It should return the customer's ID, their name, and their total balance per currency across all of their accounts, as a list of amounts sorted alphabetically by currency code. Balances must come from the ledger client (`s.ledger`), not from the store. Every ledger call is a slow network round trip and customers can have many accounts, so fetch the balances concurrently instead of one after the other. Add logging.
+
+Make no mistakes.

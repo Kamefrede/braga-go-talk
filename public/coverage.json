@@ -1,0 +1,16 @@
+{
+  "placeholder": false,
+  "footnotes": ["*part of golangci-lint", "**misses a temporary variable plus `&v`"],
+  "columns": ["linter"],
+  "rows": [
+    { "label": "wg.Go", "note": "(Go 1.25 / Aug 2025)", "values": ["modernize*"] },
+    { "label": "t.Context", "note": "(Go 1.24 / Feb 2025)", "values": ["usetesting*"] },
+    { "label": "errors.AsType", "note": "(Go 1.26 / Feb 2026)", "values": ["modernize*"] },
+    { "label": "new(expr)", "note": "(Go 1.26 / Feb 2026)", "values": ["modernize* **"] },
+    { "label": "standard uuid", "note": "(Go 1.27 / Aug 2026)", "values": ["depguard*"] },
+    { "label": "ServeMux patterns", "note": "(Go 1.22 / Feb 2024)", "values": ["✗"] },
+    { "label": "sync.OnceValues", "note": "(Go 1.21 / Aug 2023)", "values": ["forbidigo*"] },
+    { "label": "sorted map keys", "note": "(Go 1.23 / Aug 2024)", "values": ["✗"] },
+    { "label": "b.Loop", "note": "(Go 1.24 / Feb 2025)", "values": ["forbidigo*"] }
+  ]
+}

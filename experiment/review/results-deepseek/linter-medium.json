@@ -1,0 +1,65 @@
+{
+  "reviewer": "sloglint",
+  "size": "medium",
+  "findings": [
+    {
+      "file": "payments/payouts.go",
+      "line": 62,
+      "text": "keys should be written in kebab-case"
+    },
+    {
+      "file": "payments/payouts.go",
+      "line": 115,
+      "text": "keys should be written in kebab-case"
+    },
+    {
+      "file": "payments/payouts.go",
+      "line": 147,
+      "text": "keys should be written in kebab-case"
+    },
+    {
+      "file": "payments/service.go",
+      "line": 102,
+      "text": "keys should be written in kebab-case"
+    },
+    {
+      "file": "payments/service.go",
+      "line": 114,
+      "text": "keys should be written in kebab-case"
+    }
+  ],
+  "other_rule_findings": [
+    {
+      "file": "payments/service.go",
+      "line": 78,
+      "text": "key-value pairs and attributes should not be mixed"
+    }
+  ],
+  "seconds_runs": [
+    0.362,
+    0.398,
+    0.394,
+    0.525,
+    0.374,
+    0.36,
+    0.359,
+    0.345,
+    0.359,
+    0.356
+  ],
+  "seconds_median": 0.361,
+  "cost_usd": 0.0,
+  "total": 5,
+  "caught": 5,
+  "caught_keys": [
+    "paymentID",
+    "merchant_id",
+    "payoutID",
+    "retry_count",
+    "amountCents"
+  ],
+  "missed": [],
+  "false_positives": [],
+  "duplicates": 0,
+  "seconds_cold_first_run": 0.424
+}

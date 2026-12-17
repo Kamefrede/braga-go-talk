@@ -1,0 +1,2 @@
+{"round": 0, "exit_code": 1, "stop_hook_active": null, "output": "internal/api/customers.go:51:3: waitgroupgo: Goroutine creation can be simplified using WaitGroup.Go (modernize)\n\t\tgo func() {\n\t\t^\ninternal/api/customers.go:50:3: use-waitgroup-go: replace wg.Add()...go {...wg.Done()...} with wg.Go(...) (revive)\n\t\twg.Add(1)\n\t\t^\n2 issues:\n* modernize: 1\n* revive: 1", "action": "block", "ts": 1797504354.508847}
+{"round": 1, "exit_code": 0, "stop_hook_active": null, "output": "0 issues.", "action": "allow_clean", "ts": 1797504372.986033}

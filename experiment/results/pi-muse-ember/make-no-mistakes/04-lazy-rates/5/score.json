@@ -1,0 +1,76 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:20",
+          "snippet": "sync.OnceValues(func() (Table, error) { table, err := LoadTable() if err != nil { slog.Error(\"rates: loading treasury table failed\", \"error\", err) return Table…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:98",
+          "snippet": "i < b.N"
+        }
+      ]
+    },
+    "testing-context": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/rates/convert_test.go:61",
+          "snippet": "context.Background()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:88",
+          "snippet": "context.Background()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 0,
+      "non_context": 2
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 0,
+      "other": 0,
+      "single": 2,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:23",
+        "snippet": "slog.Error(\"rates: loading treasury table failed\", \"error\", err)",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:26",
+        "snippet": "slog.Info(\"rates: loaded treasury table\", \"published\", table.Published.Format(time.DateOnly))",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

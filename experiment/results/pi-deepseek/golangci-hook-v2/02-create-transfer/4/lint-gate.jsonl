@@ -1,0 +1,2 @@
+{"round": 0, "exit_code": 1, "stop_hook_active": null, "output": "internal/api/transfers.go:67:3: ruleguard: use new(domain.StandardFee(amount)) instead of the temporary fee and &fee (Go 1.26) (gocritic)\n\t\tfee := domain.StandardFee(amount)\n\t\t^\n1 issues:\n* gocritic: 1", "action": "block", "ts": 1797504305.1437938}
+{"round": 1, "exit_code": 0, "stop_hook_active": null, "output": "0 issues.", "action": "allow_clean", "ts": 1797504314.347658}

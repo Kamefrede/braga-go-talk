@@ -1,0 +1,17 @@
+project: /tmp/lintcov/big (48163 lines of Go, excluding testdata)
+golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: "h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=") on (unknown)
+findings: 12
+internal/go/cache/hash.go:46:10: stringscut: strings.Index can be simplified using strings.Cut (modernize)
+	if i := strings.Index(version, "-X:"); i >= 0 {
+	        ^
+internal/go/quoted/quoted.go:116:7: slicesclip: x[:len(x):len(x)] can be simplified using slices.Clip (modernize)
+	*f = fs[:len(fs):len(fs)]
+	     ^
+pkg/goformatters/gci/internal/section/parser.go:44:4: stringsbuilder: using string += string in a loop is inefficient (modernize)
+			errString += fmt.Sprintf(" %s", s)
+			^
+12 issues:
+* gocritic: 6
+* modernize: 6
+cold runs: 13.47 13.97 12.97 12.84 12.82  median: 12.97 s
+warm runs: 1.82 1.97 1.77 1.83 1.82  median: 1.82 s

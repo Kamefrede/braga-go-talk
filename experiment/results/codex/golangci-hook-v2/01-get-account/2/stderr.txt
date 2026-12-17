@@ -1,0 +1,2 @@
+Reading additional input from stdin. Close stdin to start the turn.
+2026-12-17T10:43:15.591343Z ERROR codex_models_manager::manager: failed to refresh available models: request timed out

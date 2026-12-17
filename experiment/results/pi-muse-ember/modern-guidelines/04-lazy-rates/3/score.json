@@ -1,0 +1,81 @@
+{
+  "task": "04-lazy-rates",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/rates/convert.go",
+    "A internal/rates/convert_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sync-oncevalue": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert.go:18",
+          "snippet": "sync.OnceValues(func() (Table, error) { logger := slog.Default() logger.Info(\"loading treasury rate table\") start := time.Now() table, err := LoadTable() if er…"
+        }
+      ],
+      "old": []
+    },
+    "testing-b-loop": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:83",
+          "snippet": "b.Loop()"
+        }
+      ],
+      "old": []
+    },
+    "testing-context": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/rates/convert_test.go:50",
+          "snippet": "t.Context()"
+        },
+        {
+          "pos": "internal/rates/convert_test.go:72",
+          "snippet": "b.Context()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 3,
+      "non_context": 3
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 8,
+      "other": 0,
+      "single": 7,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": false,
+    "violations": [
+      {
+        "pos": "internal/rates/convert.go:20",
+        "snippet": "logger.Info(\"loading treasury rate table\")",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:25",
+        "snippet": "logger.Error(\"failed to load treasury rate table\", slog.Duration(\"duration\", time.Since(start)), \"error\", err, )",
+        "note": "slog call without context"
+      },
+      {
+        "pos": "internal/rates/convert.go:32",
+        "snippet": "logger.Info(\"loaded treasury rate table\", slog.Duration(\"duration\", time.Since(start)), slog.Time(\"published\", table.Published), )",
+        "note": "slog call without context"
+      }
+    ]
+  },
+  "notes": []
+}

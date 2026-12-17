@@ -1,0 +1,7 @@
+{
+  "description": "Same as golangci-hook-v2, run later on 17 Dec 2026 after the errorsAsSwitch rule (errors.As in a switch case) was added to gorules/modern.go and run.allow-parallel-runners was set in .golangci.yml.",
+  "prompt_suffix": null,
+  "mechanism": "lint-hook",
+  "overlay_from": "experiment/lint",
+  "max_rounds": 3
+}

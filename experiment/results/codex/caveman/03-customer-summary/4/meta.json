@@ -1,0 +1,84 @@
+{
+  "cell": "codex",
+  "condition": "caveman",
+  "task": "03-customer-summary",
+  "run": 4,
+  "harness_versions": {
+    "go": "go version go1.27.5 darwin/arm64",
+    "golangci-lint": "golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: \"h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=\") on (unknown)",
+    "claude-code": "2.1.345 (Claude Code)",
+    "codex": "codex-cli 0.178.0",
+    "pi": "1.8.0"
+  },
+  "started_at": "2026-12-16T21:32:12+0000",
+  "model": "gpt-6.3-astra",
+  "cell_label": "Codex",
+  "hook_mechanism": "Codex SessionStart hook (caveman activation)",
+  "overlay_files": [],
+  "base_commit": "6cf67d2b723a3e14a2ffd69db6449785fcd022bf",
+  "command": [
+    "/Users/user/.local/bin/codex",
+    "exec",
+    "--json",
+    "--dangerously-bypass-approvals-and-sandbox",
+    "--skip-git-repo-check",
+    "-C",
+    "/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/whzvrbgz_/bank",
+    "-m",
+    "gpt-6.3-astra",
+    "--dangerously-bypass-hook-trust",
+    "Please finish `handleCustomerSummary` in `internal/api/customers.go`, served at `/customers/summary?customer_id=cus-001`. It should return the customer's ID, their name, and their total balance per currency across all of their accounts, as a list of amounts sorted alphabetically by currency code. Balances must come from the ledger client (`s.ledger`), not from the store. Every ledger call is a slow network round trip and customers can have many accounts, so fetch the balances concurrently instead of one after the other. Add logging."
+  ],
+  "workspace_name": "bank",
+  "env_keys": [
+    "CODEX_HOME",
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GOCACHE",
+    "GOENV",
+    "GOLANGCI_LINT_CACHE",
+    "GOMODCACHE",
+    "GOPATH",
+    "GOPROXY",
+    "GOSUMDB",
+    "GOTOOLCHAIN",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "PATH",
+    "SHELL",
+    "TERM",
+    "TMPDIR",
+    "USER",
+    "XDG_CACHE_HOME"
+  ],
+  "status": "ok",
+  "exit_code": 0,
+  "wall_s": 51.1,
+  "attempts": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_s": 51.1,
+      "rate_limited": false
+    }
+  ],
+  "usage": {
+    "input_tokens": 121728,
+    "cached_input_tokens": 113525,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1667,
+    "reasoning_output_tokens": 9,
+    "turns": 1,
+    "cost_usd": null,
+    "cost_note": "Codex reports no cost; ChatGPT subscription"
+  },
+  "changed_files": [
+    "internal/api/customers.go",
+    "internal/api/customers_test.go"
+  ],
+  "deleted_files": [],
+  "skipped_large_files": [],
+  "score_status": "ok",
+  "finished_at": "2026-12-16T21:33:05+0000"
+}

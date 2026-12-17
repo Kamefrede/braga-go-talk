@@ -1,0 +1,100 @@
+{
+  "cell": "pi-deepseek",
+  "condition": "vendored-docs",
+  "task": "01-get-account",
+  "run": 4,
+  "harness_versions": {
+    "go": "go version go1.27.5 darwin/arm64",
+    "golangci-lint": "golangci-lint has version 2.16.0 built with go1.27.5 from (unknown, modified: ?, mod sum: \"h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=\") on (unknown)",
+    "claude-code": "2.1.345 (Claude Code)",
+    "codex": "codex-cli 0.178.0",
+    "pi": "1.8.0"
+  },
+  "started_at": "2026-12-16T20:40:31+0000",
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "hook_mechanism": null,
+  "overlay_files": [
+    "docs/go/go1.21.md",
+    "docs/go/go1.22.md",
+    "docs/go/go1.23.md",
+    "docs/go/go1.24.md",
+    "docs/go/go1.25.md",
+    "docs/go/go1.26.md",
+    "docs/go/go1.27.md"
+  ],
+  "base_commit": "3f9097fcc110050800e2667e3ab21629093f2bdf",
+  "command": [
+    "/opt/homebrew/bin/pi",
+    "-p",
+    "--mode",
+    "json",
+    "--agent-dir",
+    "/private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/a6sb2sy83/pi-agent",
+    "--provider",
+    "openrouter",
+    "--model",
+    "deepseek/deepseek-v4.1-flash-1214",
+    "--no-session",
+    "--no-mcp",
+    "--no-extensions",
+    "--no-prompt-templates",
+    "--no-themes",
+    "--offline",
+    "--",
+    "Please finish `handleGetAccount` in `internal/api/accounts.go`. Clients need to fetch a single account by its ID in the URL path, for example `GET /accounts/acc-1001`, and the endpoint should only accept GET. It isn't wired into the router yet. An unknown account should be a 404 and a closed one a 410. The store returns an `AccountHibernatingError` for hibernating accounts: answer those with a 423 and put the hibernation date and the wake-up fee in the response body so the app can show them. Add logging too.\n\nRelease notes for recent Go versions are in docs/go/; check them for up-to-date Go features."
+  ],
+  "workspace_name": "bank",
+  "env_keys": [
+    "GIT_CONFIG_GLOBAL",
+    "GIT_CONFIG_NOSYSTEM",
+    "GOCACHE",
+    "GOENV",
+    "GOLANGCI_LINT_CACHE",
+    "GOMODCACHE",
+    "GOPATH",
+    "GOPROXY",
+    "GOSUMDB",
+    "GOTOOLCHAIN",
+    "HOME",
+    "LANG",
+    "LOGNAME",
+    "OPENROUTER_API_KEY",
+    "PATH",
+    "SHELL",
+    "TERM",
+    "TMPDIR",
+    "USER",
+    "XDG_CACHE_HOME"
+  ],
+  "status": "ok",
+  "exit_code": 0,
+  "wall_s": 27.2,
+  "attempts": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_s": 27.2,
+      "rate_limited": false
+    }
+  ],
+  "usage": {
+    "input": 61411,
+    "output": 4251,
+    "cacheRead": 115968,
+    "cacheWrite": 0,
+    "cost_usd": 0.007244354,
+    "assistant_messages": 8,
+    "models_seen": [
+      "deepseek/deepseek-v4.1-flash-1214"
+    ],
+    "cost_note": "Pi's estimate from its model price table; OpenRouter billing is authoritative"
+  },
+  "changed_files": [
+    "internal/api/accounts.go",
+    "internal/api/server.go"
+  ],
+  "deleted_files": [],
+  "skipped_large_files": [],
+  "score_status": "ok",
+  "finished_at": "2026-12-16T20:41:01+0000"
+}

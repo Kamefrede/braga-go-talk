@@ -1,0 +1,93 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/server.go",
+    "M internal/api/transfers.go",
+    "A internal/api/transfers_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:75",
+          "snippet": "new(domain.StandardFee(amount))"
+        },
+        {
+          "pos": "internal/api/transfers.go:76",
+          "snippet": "new(domain.NextBusinessDay(now))"
+        }
+      ],
+      "old": []
+    },
+    "uuid": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:8",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers.go:67",
+          "snippet": "uuid.New()"
+        },
+        {
+          "pos": "internal/api/transfers_test.go:9",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers_test.go:30",
+          "snippet": "uuid.Parse(tr.ID)"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:110",
+          "snippet": "errors.AsType[*domain.AccountHibernatingError](err)"
+        }
+      ],
+      "old": []
+    },
+    "servemux-patterns": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/server.go:30",
+          "snippet": "s.mux.HandleFunc(\"POST /transfers\", s.handleCreateTransfer)",
+          "note": "method pattern"
+        }
+      ],
+      "old": []
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 6,
+      "other": 0,
+      "single": 7,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

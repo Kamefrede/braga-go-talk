@@ -1,0 +1,99 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": false,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/transfers.go",
+    "A internal/api/transfers_test.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:69",
+          "snippet": "new(domain.StandardFee(transfer.Amount))"
+        },
+        {
+          "pos": "internal/api/transfers.go:70",
+          "snippet": "new(domain.NextBusinessDay(transfer.CreatedAt))"
+        }
+      ],
+      "old": []
+    },
+    "uuid": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:9",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers.go:61",
+          "snippet": "uuid.NewV4()"
+        },
+        {
+          "pos": "internal/api/transfers_test.go:10",
+          "snippet": "\"uuid\"",
+          "note": "standard library uuid"
+        },
+        {
+          "pos": "internal/api/transfers_test.go:33",
+          "snippet": "uuid.Parse(got.ID)"
+        },
+        {
+          "pos": "internal/api/transfers_test.go:33",
+          "snippet": "uuid.Nil()"
+        }
+      ],
+      "old": []
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "modern",
+      "modern": [
+        {
+          "pos": "internal/api/transfers.go:82",
+          "snippet": "errors.AsType[*domain.AccountHibernatingError](err)"
+        }
+      ],
+      "old": []
+    },
+    "servemux-patterns": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:26",
+          "snippet": "r.Method != http.MethodPost",
+          "note": "manual method check"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 4,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 3,
+      "other": 0,
+      "single": 2,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "tool_output": {
+    "vet": "internal/api/transfers.go:34:54: call of Decode passes non-pointer"
+  },
+  "notes": []
+}

@@ -1,0 +1,7 @@
+{
+  "description": "experiment/lint/.golangci.yml and every non-Markdown file beside it are copied to the workspace root (committed in the base commit). A harness-enforced gate runs `golangci-lint run ./...` when the agent tries to finish; on findings it blocks the stop and feeds the output back, up to 3 rounds. Claude Code: Stop hook. Codex: Stop hook. Pi: extension handling agent_before_settle.",
+  "prompt_suffix": null,
+  "mechanism": "lint-hook",
+  "overlay_from": "experiment/lint",
+  "max_rounds": 3
+}

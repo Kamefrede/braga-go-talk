@@ -1,0 +1,12 @@
+Here are the keys that break the kebab-case rule:
+
+- `payments/service.go:102: paymentID`
+- `payments/service.go:114:24: "merchant_id"`
+- payments/payouts.go:11: keyPayoutID
+- payments/payouts.go:86: pending_review
+- payments/payouts.go:116: retry_count
+- payments/payouts.go:147: amountCents
+- payments/webhooks.go:59: requestID
+- payments/reconcile.go:71: batchStats
+- payments/reconcile.go:105: gatewayCents
+- payments/reconcile.go:105: gatewayCents

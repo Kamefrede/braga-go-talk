@@ -1,0 +1,8 @@
+$ codex plugin marketplace add /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/aj_6jhb4z/tools/marketplace
+Added marketplace `goland-codex-marketplace` from /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/aj_6jhb4z/tools/marketplace.
+Installed marketplace root: /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/aj_6jhb4z/tools/marketplace
+
+$ codex plugin add modern-go-guidelines@goland-codex-marketplace
+Added plugin `modern-go-guidelines` from marketplace `goland-codex-marketplace`.
+Installed plugin root: /private/var/folders/7f/mp7mjrzx5_x_4_h1r9f37z4c0000gn/T/aj_6jhb4z/codex-home/plugins/cache/goland-codex-marketplace/modern-go-guidelines/1.1.1
+

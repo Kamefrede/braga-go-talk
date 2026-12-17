@@ -1,0 +1,2 @@
+{"round": 0, "exit_code": 1, "stop_hook_active": null, "output": "internal/api/accounts.go:60:23: ruleguard: use errors.AsType, which returns (hibernatingErr, ok), instead of errors.As(err, &hibernatingErr) (Go 1.26) (gocritic)\n\tcase errors.As(err, &hibernatingErr):\n\t                     ^\n1 issues:\n* gocritic: 1", "action": "block", "ts": 1797507049.305807}
+{"round": 1, "exit_code": 0, "stop_hook_active": null, "output": "0 issues.", "action": "allow_clean", "ts": 1797507060.9388008}

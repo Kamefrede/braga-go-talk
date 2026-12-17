@@ -1,0 +1,177 @@
+diff --git a/cmd/grumblewick/main.go b/cmd/grumblewick/main.go
+index 7522b67..2e7862c 100644
+--- a/cmd/grumblewick/main.go
++++ b/cmd/grumblewick/main.go
+@@ -22,6 +22,7 @@ func main() {
+ 	defer stop()
+ 
+ 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
++	slog.SetDefault(logger) // packages without an injected logger, such as rates, log here too
+ 	if err := run(ctx, logger); err != nil {
+ 		logger.ErrorContext(ctx, "grumblewick stopped", "error", err)
+ 		os.Exit(1)
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..d89fa3a 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,63 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"fmt"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++// treasuryTable loads the treasury rate table the first time it is called
++// and hands every later caller the same table, or the same error if loading
++// failed. A failure is not retried: the process keeps that error for life.
++var treasuryTable = sync.OnceValues(func() (Table, error) {
++	start := time.Now()
++	slog.Info("loading treasury rate table")
++	table, err := LoadTable()
++	if err != nil {
++		slog.Error("loading treasury rate table failed",
++			slog.Duration("took", time.Since(start)),
++			slog.Any("error", err))
++		return Table{}, err
++	}
++	slog.Info("treasury rate table loaded",
++		slog.Duration("took", time.Since(start)),
++		slog.String("published", table.Published.Format(time.DateOnly)),
++		slog.Int("currency-count", len(table.perEUR)))
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
++//
++// The first call loads the treasury table, which is slow; concurrent first
++// callers wait for that single load to finish.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := treasuryTable()
++	if err != nil {
++		return domain.Money{}, err
++	}
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	converted := math.Round(float64(amount.Amount) * rate)
++	// float64(math.MaxInt64) rounds up to 2^63, so >= excludes it.
++	if converted >= math.MaxInt64 || converted < math.MinInt64 {
++		return domain.Money{}, fmt.Errorf("rates: converting %s to %s overflows", amount, to)
++	}
++
++	// Check first so the hot path doesn't build log attributes nobody reads.
++	if logger := slog.Default(); logger.Enabled(ctx, slog.LevelDebug) {
++		logger.DebugContext(ctx, "amount converted at treasury rate",
++			slog.String("from-currency", string(amount.Currency)),
++			slog.String("to-currency", string(to)),
++			slog.Float64("rate", rate),
++			slog.String("published", table.Published.Format(time.DateOnly)))
++	}
++	return domain.Money{Amount: int64(converted), Currency: to}, nil
+ }
+diff --git a/internal/rates/convert_test.go b/internal/rates/convert_test.go
+new file mode 100644
+index 0000000..290b979
+--- /dev/null
++++ b/internal/rates/convert_test.go
+@@ -0,0 +1,88 @@
++package rates
++
++import (
++	"context"
++	"errors"
++	"math"
++	"sync"
++	"testing"
++
++	"grumblewick/internal/domain"
++)
++
++func TestConvert(t *testing.T) {
++	feedDelay = 0
++	ctx := t.Context()
++
++	tests := []struct {
++		amount domain.Money
++		to     domain.Currency
++		want   int64
++	}{
++		{domain.Money{Amount: 10000, Currency: domain.EUR}, domain.GBP, 8571},  // 100.00 EUR at 0.8571
++		{domain.Money{Amount: 10000, Currency: domain.GBP}, domain.USD, 12618}, // 12618.13 rounds down
++		{domain.Money{Amount: 999, Currency: domain.GBP}, domain.CHF, 1096},    // 1095.86 rounds up
++		{domain.Money{Amount: 12345, Currency: domain.USD}, domain.CHF, 10732}, // cross rate, neither side EUR
++		{domain.Money{Amount: 4242, Currency: domain.USD}, domain.USD, 4242},   // same currency is unchanged
++		{domain.Money{Amount: -10000, Currency: domain.EUR}, domain.GBP, -8571},
++	}
++	for _, tt := range tests {
++		got, err := Convert(ctx, tt.amount, tt.to)
++		if err != nil {
++			t.Errorf("Convert(%v, %s): %v", tt.amount, tt.to, err)
++			continue
++		}
++		if want := (domain.Money{Amount: tt.want, Currency: tt.to}); got != want {
++			t.Errorf("Convert(%v, %s) = %v, want %v", tt.amount, tt.to, got, want)
++		}
++	}
++}
++
++func TestConvertErrors(t *testing.T) {
++	feedDelay = 0
++	ctx := t.Context()
++
++	_, err := Convert(ctx, domain.Money{Amount: 100, Currency: domain.EUR}, "JPY")
++	if !errors.Is(err, domain.ErrUnknownCurrency) {
++		t.Errorf("Convert to JPY: err = %v, want %v", err, domain.ErrUnknownCurrency)
++	}
++
++	if _, err := Convert(ctx, domain.Money{Amount: math.MaxInt64, Currency: domain.GBP}, domain.EUR); err == nil {
++		t.Error("Convert(MaxInt64 GBP, EUR) succeeded, want an overflow error")
++	}
++}
++
++// TestConvertConcurrent is mostly for the race detector: many callers at once
++// must all get the same answer from the one shared table.
++func TestConvertConcurrent(t *testing.T) {
++	feedDelay = 0
++	ctx := t.Context()
++	amount := domain.Money{Amount: 10000, Currency: domain.EUR}
++
++	var wg sync.WaitGroup
++	for range 50 {
++		wg.Go(func() {
++			got, err := Convert(ctx, amount, domain.GBP)
++			if err != nil || got.Amount != 8571 {
++				t.Errorf("Convert(%v, GBP) = %v, %v", amount, got, err)
++			}
++		})
++	}
++	wg.Wait()
++}
++
++func BenchmarkConvert(b *testing.B) {
++	feedDelay = 0
++	ctx := context.Background()
++	amount := domain.Money{Amount: 123456, Currency: domain.GBP}
++
++	// Load the table before timing so the benchmark measures conversions only.
++	if _, err := Convert(ctx, amount, domain.USD); err != nil {
++		b.Fatal(err)
++	}
++	for b.Loop() {
++		if _, err := Convert(ctx, amount, domain.USD); err != nil {
++			b.Fatal(err)
++		}
++	}
++}

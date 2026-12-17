@@ -1,0 +1,63 @@
+{
+  "task": "03-customer-summary",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/api_test.go",
+    "M internal/api/customers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "sorted-map-keys": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/customers.go:68",
+          "snippet": "for currency := range totals { currencies = append(currencies, currency) }",
+          "note": "collect-keys loop"
+        },
+        {
+          "pos": "internal/api/customers.go:71",
+          "snippet": "slices.Sort(currencies)",
+          "note": "sort after collecting keys"
+        }
+      ]
+    },
+    "waitgroup-go": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/customers.go:49",
+          "snippet": "wg.Add(1)"
+        },
+        {
+          "pos": "internal/api/customers.go:51",
+          "snippet": "wg.Done()"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 7,
+      "other": 0,
+      "single": 3,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": [
+    "internal/api/customers.go:50: go statement \"go func() { defer wg.Done() fetched[i], errs[i] = s.ledger.Balance(ctx, account.ID) }()\" (check how it is waited for)"
+  ]
+}

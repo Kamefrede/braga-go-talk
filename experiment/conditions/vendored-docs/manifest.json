@@ -1,0 +1,9 @@
+{
+  "description": "Go 1.21-1.27 release notes from go.dev, converted to Markdown, placed at docs/go/ in the workspace (committed in the base commit), plus one sentence appended to the prompt. Regenerate with fetch_go_notes.py.",
+  "prompt_suffix": "\n\nRelease notes for recent Go versions are in docs/go/; check them for up-to-date Go features.",
+  "mechanism": "none",
+  "overlay": "overlay",
+  "source": "https://go.dev/doc/go1.21 ... https://go.dev/doc/go1.27",
+  "pinned_ref": "fetched 2026-12-16",
+  "license": "CC BY 4.0 (text) and BSD (code samples), see NOTICE.md."
+}

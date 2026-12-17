@@ -1,0 +1,63 @@
+{
+  "task": "01-get-account",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/accounts.go",
+    "M internal/api/api_test.go",
+    "M internal/api/server.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/accounts.go:76",
+          "snippet": "errors.As(err, &hibernating)"
+        }
+      ]
+    },
+    "servemux-patterns": {
+      "verdict": "both",
+      "modern": [
+        {
+          "pos": "internal/api/accounts.go:58",
+          "snippet": "r.PathValue(\"id\")"
+        },
+        {
+          "pos": "internal/api/server.go:30",
+          "snippet": "s.mux.HandleFunc(\"/accounts/{id}\", s.handleGetAccount)",
+          "note": "wildcard pattern"
+        }
+      ],
+      "old": [
+        {
+          "pos": "internal/api/accounts.go:53",
+          "snippet": "r.Method != http.MethodGet",
+          "note": "manual method check"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 5,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 7,
+      "other": 0,
+      "single": 1,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

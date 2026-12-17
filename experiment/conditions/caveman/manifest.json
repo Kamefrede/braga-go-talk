@@ -1,0 +1,8 @@
+{
+  "description": "Caveman skill file only (JuliusBrussee/caveman v5.1.0, skills/caveman/SKILL.md), no proxy, no MCP shrink, no other caveman skills. Installed as a skill and switched on at session start the way caveman's own Claude Code plugin and Codex installer do: a SessionStart hook emits 'CAVEMAN MODE ACTIVE — mode: caveman' plus the SKILL.md body. Pi has no caveman hook path, so Pi gets the same text through --append-system-prompt.",
+  "prompt_suffix": null,
+  "mechanism": "caveman",
+  "source": "https://github.com/JuliusBrussee/caveman/blob/v5.1.0/skills/caveman/SKILL.md",
+  "pinned_ref": "v5.1.0 (10715b5f423f79393c5a4b34730d6ba4b34003e8)",
+  "license": "Apache-2.0. LICENSE and NOTICE are upstream's, unchanged. SKILL.md is unchanged; activate.sh is this repo's own."
+}

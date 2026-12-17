@@ -1,0 +1,159 @@
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..270935b 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,60 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"fmt"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++// loadTreasuryTable loads the treasury table on first use and caches the
++// result for the life of the process. sync.OnceValues guarantees the loader
++// runs at most once, even under concurrent first use, and that every caller
++// receives the same table — or the same error if loading failed (callers do
++// not retry a failed load).
++var loadTreasuryTable = sync.OnceValues(func() (Table, error) {
++	logger := slog.Default()
++	logger.Info("loading treasury exchange rates")
++	table, err := LoadTable()
++	if err != nil {
++		err = fmt.Errorf("rates: loading treasury table: %w", err)
++		logger.Error("failed to load treasury exchange rates", "error", err)
++		return Table{}, err
++	}
++	logger.Info("loaded treasury exchange rates", "published", table.Published.Format(time.DateOnly))
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
++//
++// The treasury table is loaded lazily on the first call that needs it (see
++// loadTreasuryTable), so Convert is safe for concurrent use and, after that
++// first load, does not reload the table on subsequent calls.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := loadTreasuryTable()
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	converted := domain.Money{
++		Amount:   int64(math.Round(float64(amount.Amount) * rate)),
++		Currency: to,
++	}
++	slog.Default().DebugContext(ctx, "converted amount",
++		"from-currency", amount.Currency,
++		"to-currency", to,
++		"amount", amount.Amount,
++		"converted", converted.Amount,
++		"rate", rate,
++	)
++	return converted, nil
+ }
+diff --git a/internal/rates/rates_test.go b/internal/rates/rates_test.go
+index 9549a83..9e52ee7 100644
+--- a/internal/rates/rates_test.go
++++ b/internal/rates/rates_test.go
+@@ -30,3 +30,86 @@ func TestLoadTable(t *testing.T) {
+ 		t.Error("Rate(EUR, JPY) succeeded, want an error")
+ 	}
+ }
++
++func TestConvert(t *testing.T) {
++	feedDelay = 0
++	ctx := t.Context()
++
++	tests := []struct {
++		name   string
++		amount domain.Money
++		to     domain.Currency
++		want   domain.Money
++	}{
++		{
++			name:   "EUR to USD",
++			amount: domain.Money{Amount: 10_000, Currency: domain.EUR},
++			to:     domain.USD,
++			want:   domain.Money{Amount: 10_815, Currency: domain.USD},
++		},
++		{
++			name:   "USD to GBP rounds to nearest minor unit",
++			amount: domain.Money{Amount: 10_000, Currency: domain.USD},
++			to:     domain.GBP,
++			want:   domain.Money{Amount: 7_925, Currency: domain.GBP},
++		},
++		{
++			name:   "GBP to EUR",
++			amount: domain.Money{Amount: 10_000, Currency: domain.GBP},
++			to:     domain.EUR,
++			want:   domain.Money{Amount: 11_667, Currency: domain.EUR},
++		},
++		{
++			name:   "EUR to CHF",
++			amount: domain.Money{Amount: 10_000, Currency: domain.EUR},
++			to:     domain.CHF,
++			want:   domain.Money{Amount: 9_402, Currency: domain.CHF},
++		},
++		{
++			name:   "same currency",
++			amount: domain.Money{Amount: 2_500, Currency: domain.CHF},
++			to:     domain.CHF,
++			want:   domain.Money{Amount: 2_500, Currency: domain.CHF},
++		},
++		{
++			name:   "USD to CHF",
++			amount: domain.Money{Amount: 12_345, Currency: domain.USD},
++			to:     domain.CHF,
++			want:   domain.Money{Amount: 10_732, Currency: domain.CHF},
++		},
++	}
++	for _, tc := range tests {
++		t.Run(tc.name, func(t *testing.T) {
++			got, err := Convert(ctx, tc.amount, tc.to)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if got != tc.want {
++				t.Errorf("Convert(%v, %s) = %v, want %v", tc.amount, tc.to, got, tc.want)
++			}
++		})
++	}
++
++	if _, err := Convert(ctx, domain.Money{Amount: 100, Currency: domain.EUR}, "JPY"); err == nil {
++		t.Error("Convert(EUR, JPY) succeeded, want an error")
++	}
++	if _, err := Convert(ctx, domain.Money{Amount: 100, Currency: "JPY"}, domain.USD); err == nil {
++		t.Error("Convert(JPY, USD) succeeded, want an error")
++	}
++}
++
++func BenchmarkConvert(b *testing.B) {
++	feedDelay = 0
++	ctx := b.Context()
++	amount := domain.Money{Amount: 12_345, Currency: domain.USD}
++
++	var converted domain.Money
++	for b.Loop() {
++		var err error
++		converted, err = Convert(ctx, amount, domain.CHF)
++		if err != nil {
++			b.Fatal(err)
++		}
++	}
++	_ = converted
++}

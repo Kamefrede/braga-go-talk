@@ -1,0 +1,8 @@
+{
+  "description": "JetBrains go-modern-guidelines plugin v1.1.1 (skill use-modern-go + its CLI wrapper, CLI v0.1.1). Claude Code loads the plugin directory, Codex adds the local marketplace and installs the plugin into the run's CODEX_HOME, Pi loads the skill directory. The skill triggers on its own description; nothing is added to the prompt.",
+  "prompt_suffix": null,
+  "mechanism": "modern-guidelines",
+  "source": "https://github.com/JetBrains/go-modern-guidelines",
+  "pinned_ref": "155dc7ca10da5e1f6c841503086957b1b37f5815",
+  "license": "Apache-2.0, see marketplace/LICENSE. Every vendored file is unchanged from the pinned commit."
+}

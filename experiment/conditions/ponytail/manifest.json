@@ -1,0 +1,8 @@
+{
+  "description": "Ponytail v5.4.0 (DietrichGebert/ponytail), the always-on ruleset only: skills/ponytail/SKILL.md plus the hooks and Pi extension that inject it. No band, statusline, ledger, webhook or other ponytail skills. Claude Code loads the plugin directory (its SessionStart hook emits 'PONYTAIL MODE ACTIVE — level: full' + the SKILL.md body + a codebase map; SubagentStart repeats the ruleset for subagents). Codex adds the local marketplace and installs the plugin into the run's CODEX_HOME, with the same hooks. Pi loads the skill plus ponytail's own Pi extension, which appends the ruleset to the system prompt every turn.",
+  "prompt_suffix": null,
+  "mechanism": "ponytail",
+  "source": "https://github.com/DietrichGebert/ponytail/tree/v5.4.0",
+  "pinned_ref": "v5.4.0 (4b36f09c2754e7663f93afe1ee8b79b684e59356)",
+  "license": "MIT, see marketplace/LICENSE. A subset of upstream, moved under plugin/; the Claude and Codex plugin manifests, the marketplace file and hooks/claude-hooks.json are changed as described in experiment/run/README.md."
+}

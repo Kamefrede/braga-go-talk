@@ -1,0 +1,84 @@
+{
+  "task": "02-create-transfer",
+  "builds": true,
+  "vets": true,
+  "tests_pass": true,
+  "type_checked": true,
+  "changed_files": [
+    "M internal/api/transfers.go"
+  ],
+  "added_modules": [],
+  "features": {
+    "new-expr": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:86",
+          "snippet": "transfer.Fee = &fee",
+          "note": "address of a temporary variable assigned to a field"
+        },
+        {
+          "pos": "internal/api/transfers.go:87",
+          "snippet": "transfer.SettlesOn = &settlesOn",
+          "note": "address of a temporary variable assigned to a field"
+        }
+      ]
+    },
+    "uuid": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:124",
+          "snippet": "rand.Read(b[:])",
+          "note": "hand-rolled UUID from crypto/rand"
+        }
+      ]
+    }
+  },
+  "incidental": {
+    "errors-astype": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:135",
+          "snippet": "errors.As(err, &hibernating)"
+        },
+        {
+          "pos": "internal/api/transfers.go:153",
+          "snippet": "errors.As(err, &hibernating)"
+        }
+      ]
+    },
+    "servemux-patterns": {
+      "verdict": "old",
+      "modern": [],
+      "old": [
+        {
+          "pos": "internal/api/transfers.go:26",
+          "snippet": "r.Method != http.MethodPost",
+          "note": "manual method check"
+        }
+      ]
+    }
+  },
+  "house": {
+    "slog_calls": {
+      "context": 9,
+      "non_context": 0
+    },
+    "keys": {
+      "camel": 0,
+      "kebab": 13,
+      "other": 0,
+      "single": 14,
+      "snake": 0
+    },
+    "stdlib_log_calls": 0,
+    "clean": true,
+    "violations": []
+  },
+  "notes": []
+}

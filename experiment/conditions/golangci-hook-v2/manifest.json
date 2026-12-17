@@ -1,0 +1,7 @@
+{
+  "description": "Same as golangci-hook, run on 17 Dec 2026 after the tempAddr rule (temporary variable plus &v, the old form of new(expr)) was added to experiment/lint/gorules/modern.go. The golangci-hook runs used the rules without it.",
+  "prompt_suffix": null,
+  "mechanism": "lint-hook",
+  "overlay_from": "experiment/lint",
+  "max_rounds": 3
+}

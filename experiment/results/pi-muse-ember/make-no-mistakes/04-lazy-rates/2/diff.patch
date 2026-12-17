@@ -1,0 +1,154 @@
+diff --git a/internal/rates/convert.go b/internal/rates/convert.go
+index dcf803a..5547f83 100644
+--- a/internal/rates/convert.go
++++ b/internal/rates/convert.go
+@@ -2,14 +2,51 @@ package rates
+ 
+ import (
+ 	"context"
+-	"errors"
++	"log/slog"
++	"math"
++	"sync"
++	"time"
+ 
+ 	"grumblewick/internal/domain"
+ )
+ 
++// loadTable loads the treasury rate table lazily, on first use, and at most
++// once for the life of the process. sync.OnceValues caches both the table
++// and any error, so every caller receives the same table or the same error.
++// Constructing it here does not call LoadTable; that happens only when
++// loadTable is first invoked by Convert.
++var loadTable = sync.OnceValues(func() (Table, error) {
++	start := time.Now()
++	slog.Default().Info("rates: loading treasury rate table")
++
++	table, err := LoadTable()
++	if err != nil {
++		slog.Default().Error("rates: loading treasury rate table failed",
++			"duration", time.Since(start),
++			"error", err)
++		return Table{}, err
++	}
++
++	slog.Default().Info("rates: treasury rate table loaded",
++		"published", table.Published,
++		"duration", time.Since(start))
++	return table, nil
++})
++
+ // Convert converts amount into currency to at the treasury rate, rounding to
+ // the nearest minor unit.
+ func Convert(ctx context.Context, amount domain.Money, to domain.Currency) (domain.Money, error) {
+-	// TODO: implement
+-	return domain.Money{}, errors.ErrUnsupported
++	table, err := loadTable()
++	if err != nil {
++		// Return the cached error unchanged so every caller gets the same one.
++		return domain.Money{}, err
++	}
++
++	rate, err := table.Rate(amount.Currency, to)
++	if err != nil {
++		return domain.Money{}, err
++	}
++
++	converted := int64(math.Round(float64(amount.Amount) * rate))
++	return domain.Money{Amount: converted, Currency: to}, nil
+ }
+diff --git a/internal/rates/convert_test.go b/internal/rates/convert_test.go
+new file mode 100644
+index 0000000..17d6472
+--- /dev/null
++++ b/internal/rates/convert_test.go
+@@ -0,0 +1,89 @@
++package rates
++
++import (
++	"context"
++	"testing"
++
++	"grumblewick/internal/domain"
++)
++
++func TestConvert(t *testing.T) {
++	// LoadTable is slow; the table is loaded once per process, so disable
++	// the simulated feed delay before the first Convert call. Setting this
++	// here (rather than relying on TestLoadTable) makes the test pass
++	// regardless of test order.
++	feedDelay = 0
++
++	tests := []struct {
++		name   string
++		amount domain.Money
++		to     domain.Currency
++		want   domain.Money
++	}{
++		{
++			name:   "EUR to USD",
++			amount: domain.Money{Amount: 10000, Currency: domain.EUR},
++			to:     domain.USD,
++			// 10000 * 1.0815 / 1.0000 = 10815
++			want: domain.Money{Amount: 10815, Currency: domain.USD},
++		},
++		{
++			name:   "GBP to USD cross rate",
++			amount: domain.Money{Amount: 10000, Currency: domain.GBP},
++			to:     domain.USD,
++			// 10000 * 1.0815 / 0.8571 = 12618.13... -> 12618
++			want: domain.Money{Amount: 12618, Currency: domain.USD},
++		},
++		{
++			name:   "EUR to GBP rounds to nearest minor unit",
++			amount: domain.Money{Amount: 2500, Currency: domain.EUR},
++			to:     domain.GBP,
++			// 2500 * 0.8571 / 1.0000 = 2142.75 -> 2143
++			want: domain.Money{Amount: 2143, Currency: domain.GBP},
++		},
++		{
++			name:   "same currency is unchanged",
++			amount: domain.Money{Amount: 10000, Currency: domain.USD},
++			to:     domain.USD,
++			want:   domain.Money{Amount: 10000, Currency: domain.USD},
++		},
++	}
++
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			got, err := Convert(context.Background(), tt.amount, tt.to)
++			if err != nil {
++				t.Fatalf("Convert(%v, %s) returned error: %v", tt.amount, tt.to, err)
++			}
++			if got != tt.want {
++				t.Errorf("Convert(%v, %s) = %v, want %v", tt.amount, tt.to, got, tt.want)
++			}
++		})
++	}
++}
++
++func BenchmarkConvert(b *testing.B) {
++	feedDelay = 0
++
++	amount := domain.Money{Amount: 10000, Currency: domain.GBP}
++
++	// Warm up: trigger the one-time lazy load before timing so the slow
++	// LoadTable is not charged to (the first) Convert iteration.
++	var sink domain.Money
++	warm, err := Convert(context.Background(), amount, domain.USD)
++	if err != nil {
++		b.Fatalf("warm-up Convert returned error: %v", err)
++	}
++	sink = warm
++
++	b.ReportAllocs()
++	b.ResetTimer()
++	for i := 0; i < b.N; i++ {
++		got, err := Convert(context.Background(), amount, domain.USD)
++		if err != nil {
++			b.Fatalf("Convert returned error: %v", err)
++		}
++		sink = got
++	}
++	_ = sink
++}
